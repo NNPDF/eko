@@ -1,0 +1,51 @@
+---
+name: C++ and Fortran C-API bindings
+
+'on':
+  pull_request:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bindings:
+    runs-on: ubuntu-latest
+    env:
+      CXXFLAGS: -Wall -Wextra -Werror
+      FFLAGS: -Wall -Wextra -Werror -std=f2008 -fcheck=all
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: bindings-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-c
+      - name: Install compilers and memory checker
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++ gfortran cmake pkg-config valgrind
+      - name: Install C API
+        run: |
+          cargo cinstall --locked -p ekore_capi --prefix=/usr/local \
+            --libdir=/usr/local/lib --destdir="$RUNNER_TEMP/stage"
+          sudo cp -a "$RUNNER_TEMP/stage/usr/local/." /usr/local/
+          sudo ldconfig
+      - name: Build and test the bindings
+        run: |
+          cmake -S crates/ekore_capi/bindings -B build
+          cmake --build build --parallel
+          ctest --test-dir build --output-on-failure
+      - name: Check C++ cache and buffer lifetimes
+        run: |
+          valgrind --error-exitcode=1 --leak-check=full \
+            ./build/test_cpp ./build/reference.txt
