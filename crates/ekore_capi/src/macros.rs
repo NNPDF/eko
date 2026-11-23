@@ -174,7 +174,7 @@ macro_rules! gamma_qed_matrix_body {
 macro_rules! ome_matrix_body {
     (
         $order:expr, $cache:expr, $nf:expr, $l:expr, $result:expr,
-        $bound:expr, $path:path, $dim:expr, $elem:expr
+        $bound:expr, $path:path
     ) => {{
         // Sanity checks
         if $cache.is_null() || $result.is_null() {
@@ -185,18 +185,15 @@ macro_rules! ome_matrix_body {
         }
         unsafe {
             let cache = &mut *$cache;
-            let out = std::slice::from_raw_parts_mut($result, $order * $elem);
-            // Call function and transfer result
-            for (o, mat) in $path($order, cache, $nf, $l)
-                .iter()
+            // The caller may supply uninitialized storage.
+            for (i, value) in $path($order, cache, $nf, $l)
+                .into_iter()
                 .take($order)
+                .flatten()
+                .flatten()
                 .enumerate()
             {
-                for r in 0..$dim {
-                    for col in 0..$dim {
-                        out[o * $elem + r * $dim + col] = mat[r][col].into();
-                    }
-                }
+                $result.add(i).write(value.into());
             }
         }
     }};

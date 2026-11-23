@@ -3,6 +3,20 @@
 use num::{Zero, complex::Complex};
 use std::f64::consts::PI;
 
+/// Scaled reciprocal used by the recurrence. Dividing by the dominant component
+/// avoids squaring the norm and matches complex division in the Python reference.
+fn reciprocal(z: Complex<f64>) -> Complex<f64> {
+    if z.re.abs() >= z.im.abs() {
+        let ratio = z.im / z.re;
+        let denominator = z.re + z.im * ratio;
+        Complex::new(1. / denominator, -ratio / denominator)
+    } else {
+        let ratio = z.re / z.im;
+        let denominator = z.im + z.re * ratio;
+        Complex::new(ratio / denominator, -1. / denominator)
+    }
+}
+
 #[allow(clippy::excessive_precision, clippy::assign_op_pattern)]
 /// Compute the polygamma functions $\psi_k(z)$.
 ///
@@ -75,14 +89,14 @@ pub(super) fn cern_polygamma(Z: Complex<f64>, K: usize) -> Complex<f64> {
     let mut V = U;
     let mut H = Complex::zero();
     if A < 15. {
-        H = 1. / V.powu(K1 as u32);
+        H = reciprocal(V.powu(K1 as u32));
         for _ in 1..(14 - A_as_int + 1) {
             V = V + 1.;
-            H = H + 1. / V.powu(K1 as u32);
+            H = H + reciprocal(V.powu(K1 as u32));
         }
         V = V + 1.;
     }
-    let mut R = 1. / V.powu(2);
+    let mut R = reciprocal(V.powu(2));
     let mut P = R * C[K][6 - 1];
     for i in (1..=5).rev() {
         P = R * (C[K][i - 1] + P);

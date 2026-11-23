@@ -50,7 +50,7 @@ pub(super) fn A_hg(c: &mut Cache, _nf: u8, L: f64) -> Complex<f64> {
 /// Compute gluon-gluon |OME|.
 ///
 /// Implements Eq. (B.6) of [\[Buza:1996wv\]](crate::bib::Buza1996wv).
-pub(super) fn A_gg(_c: &mut Cache, _nf: u8, L: f64) -> Complex<f64> {
+pub(crate) fn A_gg(_c: &mut Cache, _nf: u8, L: f64) -> Complex<f64> {
     cmplx!(-2.0 / 3.0 * L, 0.)
 }
 

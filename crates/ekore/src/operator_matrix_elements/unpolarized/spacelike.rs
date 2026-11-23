@@ -3,7 +3,7 @@ use crate::constants::MAX_ORDER_QCD;
 use crate::harmonics::cache::Cache;
 use num::Zero;
 use num::complex::Complex;
-mod as1;
+pub(crate) mod as1;
 mod as2;
 
 /// Compute the tower of the unpolarized, space-like singlet |OME|.

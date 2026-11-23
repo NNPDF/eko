@@ -27,6 +27,7 @@
 //!
 //! * `ad_us` - **a**nomalous **d**imensions, **u**npolarized, **s**pace-like
 //! * `ad_ps` - **a**nomalous **d**imensions, **p**olarized, **s**pace-like
+//! * `ome_ps` - **o**perator **m**atrix **e**lements, **p**olarized, **s**pace-like
 //! * `ome_us` - **o**perator **m**atrix **e**lements, **u**npolarized, **s**pace-like
 //!
 //! e.g. `ekore_rs.ad_us.gamma_ns_qcd` is the non-singlet |QCD| anomalous dimension from the
@@ -50,6 +51,7 @@ pub mod ad_ps;
 pub mod ad_us;
 pub mod cache;
 pub mod constants;
+pub mod ome_ps;
 pub mod ome_us;
 
 use pyo3::prelude::*;
@@ -93,6 +95,15 @@ mod ekore_rs {
         py.import("sys")?
             .getattr("modules")?
             .set_item("ekore_rs.ad_us", &ad_us_mod)?;
+
+        // ome_ps submodule
+        let ome_ps_mod = PyModule::new(py, "ome_ps")?;
+        crate::ome_ps::register(&ome_ps_mod)?;
+        m.add_submodule(&ome_ps_mod)?;
+        // for `from ekore_rs.ome_ps import X` to work:
+        py.import("sys")?
+            .getattr("modules")?
+            .set_item("ekore_rs.ome_ps", &ome_ps_mod)?;
 
         // ome_us submodule
         let ome_us_mod = PyModule::new(py, "ome_us")?;
