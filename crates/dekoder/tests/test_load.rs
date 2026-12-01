@@ -7,15 +7,7 @@ use dekoder::eko::{EKO, EvolutionPoint};
 // assert_fs will clean up the directories for us,
 // so for the most part we don't need worry about that.
 
-/// Get v0.15 test object.
-fn v3tar() -> PathBuf {
-    let base: PathBuf = [env!("CARGO_MANIFEST_DIR"), "tests"].iter().collect();
-    let src = base.join("data").join("v3.tar");
-    assert!(predicate::path::exists().eval(&src));
-    src
-}
-
-fn metadata_fixture(name: &str) -> PathBuf {
+fn test_data_path(name: &str) -> PathBuf {
     let base: PathBuf = [env!("CARGO_MANIFEST_DIR"), "..", "..", "tests", "data"]
         .iter()
         .collect();
@@ -24,9 +16,21 @@ fn metadata_fixture(name: &str) -> PathBuf {
     src
 }
 
+// Mirrors the eko_test_paths fixture in tests/conftest.py.
+fn eko_test_paths() -> Vec<(PathBuf, i64, &'static str)> {
+    [
+        ("v1-0.13.tar", 1, "0.13.5"),
+        ("v1-0.14.tar", 2, "0.14.0"),
+        ("v3.tar", 3, "0.15.1"),
+    ]
+    .iter()
+    .map(|(name, data_version, version)| (test_data_path(name), *data_version, *version))
+    .collect()
+}
+
 #[test]
 fn open() {
-    let src = v3tar();
+    let src = test_data_path("v3.tar");
     let dst = assert_fs::TempDir::new().unwrap();
     // open
     let _eko = EKO::extract(src.to_owned(), dst.to_owned()).unwrap();
@@ -36,7 +40,7 @@ fn open() {
 
 #[test]
 fn destroy() {
-    let src = v3tar();
+    let src = test_data_path("v3.tar");
     let dst = assert_fs::TempDir::new().unwrap();
     {
         // extract + destroy
@@ -48,7 +52,7 @@ fn destroy() {
 
 #[test]
 fn save_as_other() {
-    let src = v3tar();
+    let src = test_data_path("v3.tar");
     let dst = assert_fs::TempDir::new().unwrap();
     // open
     let eko = EKO::extract(src.to_owned(), dst.to_owned()).unwrap();
@@ -60,7 +64,7 @@ fn save_as_other() {
 
 #[test]
 fn has_operator() {
-    let src = v3tar();
+    let src = test_data_path("v3.tar");
     let dst = assert_fs::TempDir::new().unwrap();
     // open
     let eko = EKO::extract(src.to_owned(), dst.to_owned()).unwrap();
@@ -78,7 +82,7 @@ fn has_operator() {
 
 #[test]
 fn load_operator() {
-    let src = v3tar();
+    let src = test_data_path("v3.tar");
     let dst = assert_fs::TempDir::new().unwrap();
     // open
     let eko = EKO::extract(src.to_owned(), dst.to_owned()).unwrap();
@@ -97,14 +101,8 @@ fn load_operator() {
 
 #[test]
 fn read_eko_cards() {
-    let fixtures = [
-        ("v1-0.13.tar", 1, "0.13.5"),
-        ("v1-0.14.tar", 2, "0.14.0"),
-        ("v3.tar", 3, "0.15.1"),
-    ];
-
-    for (name, data_version, version) in fixtures {
-        let (metadata, theory, operator) = EKO::read_eko_cards(metadata_fixture(name)).unwrap();
+    for (path, data_version, version) in eko_test_paths() {
+        let (metadata, theory, operator) = EKO::read_eko_cards(path).unwrap();
         assert_eq!(metadata.data_version, data_version);
         assert!(metadata.origin == EvolutionPoint { scale: 2.0, nf: 4 });
         assert_eq!(metadata.version, version);
