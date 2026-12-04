@@ -348,3 +348,34 @@ class TestCouplings:
         # multi-element arrays should raise TypeError
         with pytest.raises(TypeError):
             sc.a(np.array([100.0, 200.0]))
+
+    def test_expanded_alphaem_running_long_path(self):
+        """Check the QCD correction to the expanded alphaem running on long paths."""
+        couplings = CouplingsInfo.from_dict(
+            dict(
+                alphas=0.118,
+                alphaem=0.00781,
+                ref=(91.0, 5),
+                em_running=True,
+            )
+        )
+        sc = {
+            method: Couplings(
+                couplings,
+                (1, 1),
+                method=method,
+                masses=masses,
+                hqm_scheme=QuarkMassScheme.POLE,
+                thresholds_ratios=[0.0, 0.0, np.inf],
+            )
+            for method in [
+                CouplingEvolutionMethod.EXPANDED,
+                CouplingEvolutionMethod.EXACT,
+            ]
+        }
+        for q2 in [1.65**2, 1e1, 1e6, 1e8, 1e10]:
+            np.testing.assert_allclose(
+                sc[CouplingEvolutionMethod.EXPANDED].a_em(q2),
+                sc[CouplingEvolutionMethod.EXACT].a_em(q2),
+                rtol=3e-4,
+            )

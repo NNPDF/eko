@@ -324,10 +324,12 @@ def couplings_expanded_alphaem_running(
                 * b_qcd((2, 1), nf)
                 * np.log(1 + beta0_qcd * couplings_ref[1] * lmu)
             )
+            # integrate a_s with the LO solution of a_s
             res_aem += (
                 -(couplings_ref[1] ** 2)
-                * b_qed((1, 2), nf, nl)
-                * np.log(1 + beta0_qed * couplings_ref[0] * lmu)
+                * beta_qed((1, 2), nf, nl)
+                / beta0_qcd
+                * np.log(1 + beta0_qcd * couplings_ref[0] * lmu)
             )
     return np.array([res_as, res_aem])
 
