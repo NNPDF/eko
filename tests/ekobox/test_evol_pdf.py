@@ -42,13 +42,10 @@ def test_evolve_pdfs_run(fake_lhapdf, cd):
 def test_evolve_pdfs_dump_path(fake_lhapdf, cd):
     theory, op = init_cards()
     n = "test_evolve_pdfs_dump_path"
-    peko = fake_lhapdf / ev_p.DEFAULT_NAME
-    eko.solve(theory, op, peko)
-    assert peko.exists()
     with cd(fake_lhapdf):
-        ev_p.evolve_pdfs([toy.mkPDF("", 0)], theory, op, name=n, path=fake_lhapdf)
-    p = fake_lhapdf / n
-    assert p.exists()
+        for bad_path in (fake_lhapdf, fake_lhapdf / "nonexistent.tar"):
+            with pytest.raises(ValueError, match="is not a file or couldn't be found"):
+                ev_p.evolve_pdfs([toy.mkPDF("", 0)], theory, op, name=n, path=bad_path)
 
 
 def test_evolve_pdfs_bad_scales(fake_lhapdf, cd):
@@ -69,7 +66,7 @@ def test_evolve_pdfs_bad_scales(fake_lhapdf, cd):
 def test_evolve_pdfs_dump_file(fake_lhapdf, cd):
     theory, op = init_cards()
     n = "test_evolve_pdfs_dump_file"
-    peko = fake_lhapdf / ev_p.DEFAULT_NAME
+    peko = fake_lhapdf / "anything.tar"
     eko.solve(theory, op, peko)
     assert peko.exists()
     with cd(fake_lhapdf):
