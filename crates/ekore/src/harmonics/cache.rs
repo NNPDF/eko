@@ -47,6 +47,10 @@ pub(crate) enum K {
     Sm21e,
     /// $S_{-2,1}(N)$ odd moments
     Sm21o,
+    /// $S_1(N+1)$
+    S1p1,
+    /// $S_2(N+1)$
+    S2p1,
 }
 
 impl K {
@@ -72,11 +76,13 @@ impl K {
             K::Sm3o => 17,
             K::Sm21e => 18,
             K::Sm21o => 19,
+            K::S1p1 => 20,
+            K::S2p1 => 21,
         }
     }
 }
 
-const CACHE_SIZE: usize = 20;
+const CACHE_SIZE: usize = 22;
 
 /// Hold all cached values.
 ///
@@ -122,7 +128,7 @@ impl Cache {
             K::S1mh => w1::S1((self.n - 1.) / 2.),
             K::S2mh => w2::S2((self.n - 1.) / 2.),
             K::S3mh => w3::S3((self.n - 1.) / 2.),
-            K::G3 => g_functions::g3(self),
+            K::G3 => g_functions::g3(self.n, self.get(K::S1)),
             K::Sm1e => w1::Sm1e(self),
             K::Sm1o => w1::Sm1o(self),
             K::Sm2e => w2::Sm2e(self),
@@ -131,6 +137,8 @@ impl Cache {
             K::Sm3o => w3::Sm3o(self),
             K::Sm21e => w3::Sm21e(self),
             K::Sm21o => w3::Sm21o(self),
+            K::S1p1 => w1::S1(self.n + 1.),
+            K::S2p1 => w2::S2(self.n + 1.),
         };
         // insert
         self.m[idx] = Some(val);
@@ -194,6 +202,8 @@ mod tests {
             K::Sm3o,
             K::Sm21e,
             K::Sm21o,
+            K::S1p1,
+            K::S2p1,
         ];
         // size: number of variants matches CACHE_SIZE
         assert_eq!(all_variants.len(), CACHE_SIZE);

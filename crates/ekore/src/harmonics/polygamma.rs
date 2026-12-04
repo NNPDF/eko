@@ -3,6 +3,15 @@
 use num::{Zero, complex::Complex};
 use std::f64::consts::PI;
 
+/// Reciprocal terms in the polygamma recurrence. For the digamma, use
+/// the polar magnitude and phase of a complex argument, as in the reference.
+fn inverse_power(z: Complex<f64>, k: usize) -> Complex<f64> {
+    if k == 1 && z.im != 0. && z.re != 0. {
+        return Complex::from_polar(z.norm().recip(), -z.arg());
+    }
+    1. / z.powu(k as u32)
+}
+
 #[allow(clippy::excessive_precision, clippy::assign_op_pattern)]
 /// Compute the polygamma functions $\psi_k(z)$.
 ///
@@ -75,10 +84,10 @@ pub(super) fn cern_polygamma(Z: Complex<f64>, K: usize) -> Complex<f64> {
     let mut V = U;
     let mut H = Complex::zero();
     if A < 15. {
-        H = 1. / V.powu(K1 as u32);
+        H = inverse_power(V, K1);
         for _ in 1..(14 - A_as_int + 1) {
             V = V + 1.;
-            H = H + 1. / V.powu(K1 as u32);
+            H = H + inverse_power(V, K1);
         }
         V = V + 1.;
     }
