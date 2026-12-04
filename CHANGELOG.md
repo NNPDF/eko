@@ -21,6 +21,7 @@ Items without prefix refer to a global change.
 ### Changed
 - Update the N3LO anomalous dimension $\gamma_{gq}^{(3)}$ for `nf=3,4,5` ([arXiv:2512.10783](https://arxiv.org/abs/2512.10783)) ([#603](https://github.com/NNPDF/eko/pull/603))
 
+- py: QED beta function coefficient `beta_qed((2, 2))` at $\mathcal{O}(a_{em}^2 a_s^2)$ ([#510](https://github.com/NNPDF/eko/issues/510))
 ### Fixed
 - Improve tar extraction method. Thank you Dilanka Kaushal Hewage (@r3vpwnx). ([#599](https://github.com/NNPDF/eko/pull/599))
 
