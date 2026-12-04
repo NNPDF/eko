@@ -76,4 +76,4 @@ def gamma_variation_qed(gamma, order, nf, nl, L, alphaem_running):
         if order[1] >= 2:
             beta0qed = beta.beta_qed((0, 2), nf, nl)
             gamma[0, 2] += beta0qed * gamma[0, 1] * L
-        return gamma
+    return gamma

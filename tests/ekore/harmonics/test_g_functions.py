@@ -1,7 +1,10 @@
 # Test G functions implemented by Muselli PhD
 
+import math
+
 import numpy as np
 
+from eko import constants
 from ekore import harmonics as h
 
 # Reference values comes form Mathematica, and are
@@ -126,3 +129,14 @@ def test_g22():
         S4 = h.S4(N)
         S31 = h.S31(N, S1, S2, S3, S4)
         np.testing.assert_allclose(S31, vals, atol=1e-05)
+
+
+def test_li4half_precision():
+    """Verify Li_4(1/2) constant and weight-4 sums achieve full float64 precision."""
+    exact_li4half = math.fsum(1.0 / (k**4 * (2.0**k)) for k in range(1, 70))
+    np.testing.assert_allclose(constants.li4half, exact_li4half, rtol=1e-14)
+    # Exact harmonic sums at N=1 depend directly on li4half (w4.py)
+    s1, s2, s3, s4 = h.S1(1), h.S2(1), h.S3(1), h.S4(1)
+    sm1 = h.Sm1(1, s1, h.S1(0), h.S1(0.5), False)
+    np.testing.assert_allclose(h.S31(1, s1, s2, s3, s4), 1.0, atol=1e-14)
+    np.testing.assert_allclose(h.Sm211(1, s1, s2, sm1, False), -1.0, atol=1e-14)
