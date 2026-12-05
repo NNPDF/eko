@@ -35,7 +35,44 @@ def j12(a1, a0, beta0):
         j12 : float
             integral
     """
-    return np.log(a1 / a0) / beta0
+    return np.log1p((a1 - a0) / a0) / beta0
+
+
+@nb.njit(cache=True)
+def _nnlo_exact_small_step(a1, a0, beta0, b1, b2, power):
+    """Evaluate NNLO exact integral via 8-point Gauss-Legendre when a1 -> a0.
+
+    Nodes and weights on [0, 1] are shifted from 8-point Gauss-Legendre
+    quadrature on [-1, 1] (NIST DLMF Sec. 3.5(v); exact up to degree 15).
+    """
+    gl8_t = (
+        0.019855071751231912,
+        0.10166676129318664,
+        0.2372337950418355,
+        0.4082826787521751,
+        0.5917173212478248,
+        0.7627662049581645,
+        0.8983332387068134,
+        0.9801449282487681,
+    )
+    gl8_w = (
+        0.05061426814518853,
+        0.11119051722668721,
+        0.15685332293894344,
+        0.18134189168918083,
+        0.18134189168918083,
+        0.15685332293894344,
+        0.11119051722668721,
+        0.05061426814518853,
+    )
+    da = a1 - a0
+    acc = 0.0
+    for idx in range(8):
+        a_q = a0 + da * gl8_t[idx]
+        num = 1.0 if power == 0 else a_q
+        denom = beta0 * (1.0 + b1 * a_q + b2 * a_q * a_q)
+        acc += gl8_w[idx] * (num / denom)
+    return da * acc
 
 
 @nb.njit(cache=True)
@@ -64,7 +101,7 @@ def j23_exact(a1, a0, beta0, b_vec):
             integral
     """
     b1 = b_vec[1]
-    return (1.0 / (b1 * beta0)) * np.log((1.0 + a1 * b1) / (1.0 + a0 * b1))
+    return (1.0 / (b1 * beta0)) * np.log1p(b1 * (a1 - a0) / (1.0 + a0 * b1))
 
 
 @nb.njit(cache=True)
@@ -182,6 +219,9 @@ def j34_exact(a1, a0, beta0, b_vec):
     """
     b1 = b_vec[1]
     b2 = b_vec[2]
+    # Avoid atan/log cancellation on tiny steps; 8-pt GL is machine-exact here
+    if np.abs(a1 - a0) <= 1e-4 * max(np.abs(a0), np.abs(a1), 1e-30):
+        return _nnlo_exact_small_step(a1, a0, beta0, b1, b2, 1)
     beta2 = b2 * beta0
     # allow Delta to be complex for nf = 6, the final result will be real
     Delta = np.sqrt(complex(4 * b2 - b1**2))
@@ -222,6 +262,9 @@ def j24_exact(a1, a0, beta0, b_vec):
     """  # pylint: disable=line-too-long
     b1 = b_vec[1]
     b2 = b_vec[2]
+    # Avoid atan/log cancellation on tiny steps; 8-pt GL is machine-exact here
+    if np.abs(a1 - a0) <= 1e-4 * max(np.abs(a0), np.abs(a1), 1e-30):
+        return _nnlo_exact_small_step(a1, a0, beta0, b1, b2, 0)
     # allow Delta to be complex for nf = 6, the final result will be real
     Delta = np.sqrt(complex(4 * b2 - b1**2))
     delta = np.arctan((b1 + 2 * a1 * b2) / Delta) - np.arctan(
