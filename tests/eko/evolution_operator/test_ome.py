@@ -42,7 +42,7 @@ def test_build_ome_as():
 
                 ome = build_ome(a, (o, 0), a_s, method)
                 assert ome.shape == (dim, dim)
-                assert ome.all() == np.eye(dim).all()
+                np.testing.assert_allclose(ome, np.eye(dim))
 
 
 def test_build_ome_nlo():

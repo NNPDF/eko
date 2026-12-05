@@ -17,10 +17,11 @@ def sane_tar(tmp_path):
     return tarpath
 
 
-def test_nopath(sane_tar, tmp_path):
-    os.chdir(tmp_path)
-    with tarfile.open(sane_tar) as taro:
+def test_nopath(sane_tar, tmp_path, cd):
+    prev_dir = os.getcwd()
+    with cd(tmp_path), tarfile.open(sane_tar) as taro:
         raw.safe_extractall(taro)
+    assert os.getcwd() == prev_dir
 
 
 @pytest.fixture
