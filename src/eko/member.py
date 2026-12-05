@@ -97,7 +97,7 @@ class OpMember:
         return self.__add__(operator_member)
 
     def __rsub__(self, operator_member):
-        return self.__radd__(-operator_member)
+        return (-self).__add__(operator_member)
 
     def __rmul__(self, other):
         return self.__mul__(other)

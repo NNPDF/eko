@@ -219,3 +219,42 @@ def test_der_nnlo_exa():
         - ei.j34_exact(a1 - 0.5 * delta_a, a0, beta0, b_vec)
     ) / delta_a
     np.testing.assert_allclose(rhs, lhs, atol=np.abs(delta_a))  # in fact O(delta_a^2)
+
+
+def test_near_zero_step_stability():
+    """Verify exact integrals avoid catastrophic cancellation as a1 -> a0.
+
+    Reference integrals on [a0, a1] use 16-point Gauss-Legendre quadrature
+    mapped from [-1, 1] onto [0, 1] (NIST DLMF Sec. 3.5(v)), alongside
+    log1p(x) for j12 and j23_exact.
+    """
+    pts, wts = np.polynomial.legendre.leggauss(16)
+    ts = 0.5 * (pts + 1.0)
+    ws = 0.5 * wts
+    a0 = 0.01
+    a1 = a0 * (1.0 - 1e-14)
+    da = a1 - a0
+    as_q = a0 + da * ts
+    for nf in (3, 4, 5, 6):
+        beta0 = beta.beta_qcd((2, 0), nf)
+        b_vec = [beta.beta_qcd((2 + i, 0), nf) / beta0 for i in range(3)]
+        b1, b2 = b_vec[1], b_vec[2]
+        denom_nnlo = beta0 * (1.0 + b1 * as_q + b2 * as_q**2)
+        j12_ref = da * np.sum(ws / (beta0 * as_q))
+        j23_ref = da * np.sum(ws / (beta0 * (1.0 + b1 * as_q)))
+        j24_ref = da * np.sum(ws / denom_nnlo)
+        j34_ref = da * np.sum(ws * as_q / denom_nnlo)
+        j14_ref = da * np.sum(ws / (as_q * denom_nnlo))
+        np.testing.assert_allclose(ei.j12(a1, a0, beta0), j12_ref, rtol=1e-12)
+        np.testing.assert_allclose(
+            ei.j23_exact(a1, a0, beta0, b_vec), j23_ref, rtol=1e-12
+        )
+        np.testing.assert_allclose(
+            ei.j24_exact(a1, a0, beta0, b_vec), j24_ref, rtol=1e-12
+        )
+        np.testing.assert_allclose(
+            ei.j34_exact(a1, a0, beta0, b_vec), j34_ref, rtol=1e-12
+        )
+        np.testing.assert_allclose(
+            ei.j14_exact(a1, a0, beta0, b_vec), j14_ref, rtol=1e-12
+        )
