@@ -17,6 +17,7 @@ Items without prefix refer to a global change.
 
 ### Fixed
 - Improve tar extraction method. Thank you Dilanka Kaushal Hewage (@r3vpwnx). ([#599](https://github.com/NNPDF/eko/pull/599))
+- py: Fix missing return in `gamma_variation_qed` when `alphaem_running` is `False` ([#602](https://github.com/NNPDF/eko/pull/602))
 
 ## [0.15.8](https://github.com/NNPDF/eko/compare/v0.15.7...v0.15.8) - 2026-11-10
 
