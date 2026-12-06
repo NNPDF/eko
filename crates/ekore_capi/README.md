@@ -8,6 +8,8 @@ This crate exposes the anomalous dimensions and operator matrix elements from `e
 
 For installation instructions and usage see the documentation: [![docs.rs](https://docs.rs/ekore_capi/badge.svg)](https://docs.rs/ekore_capi/)
 
+For C++17 and Fortran 2008 usage, see the [bindings guide](bindings/README.md).
+
 ## Citation policy
 
 When using our code please cite
