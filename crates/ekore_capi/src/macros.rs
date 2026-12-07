@@ -174,13 +174,9 @@ macro_rules! gamma_qed_matrix_body {
 macro_rules! ome_matrix_body {
     (
         $order:expr, $cache:expr, $nf:expr, $l:expr, $result:expr,
-        $bound:expr, $path:path
+        $result_len:path, $path:path
     ) => {{
-        // Sanity checks
-        if $cache.is_null() || $result.is_null() {
-            return;
-        }
-        if $bound {
+        if $cache.is_null() || $result.is_null() || $result_len($order) == 0 {
             return;
         }
         unsafe {

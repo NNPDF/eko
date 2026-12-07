@@ -32,13 +32,11 @@ pub(super) fn Sm3o(c: &mut Cache) -> Complex<f64> {
 /// Analytic continuation of harmonic sum $S_{-2,1}(N)$ for even moments.
 pub(super) fn Sm21e(c: &mut Cache) -> Complex<f64> {
     let hSm1 = c.get(K::Sm1e);
-    let g3p1 = c.get(K::G3p1);
-    ZETA2 * hSm1 - 5. / 8. * ZETA3 + ZETA2 * LN_2 - g3p1
+    ZETA2 * hSm1 - 5. / 8. * ZETA3 + ZETA2 * LN_2 - c.get(K::G3p1)
 }
 
 /// Analytic continuation of harmonic sum $S_{-2,1}(N)$ for odd moments.
 pub(super) fn Sm21o(c: &mut Cache) -> Complex<f64> {
     let hSm1 = c.get(K::Sm1o);
-    let g3p1 = c.get(K::G3p1);
-    ZETA2 * hSm1 - 5. / 8. * ZETA3 + ZETA2 * LN_2 + g3p1
+    ZETA2 * hSm1 - 5. / 8. * ZETA3 + ZETA2 * LN_2 + c.get(K::G3p1)
 }

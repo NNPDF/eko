@@ -8,11 +8,19 @@
 use crate::constants::MAX_ORDER_QCD;
 use crate::harmonics::cache::Cache;
 use crate::operator_matrix_elements::unpolarized::spacelike::as2::A_qq_ns;
-use num::Zero;
-use num::complex::Complex;
+use num::{Zero, complex::Complex};
 
 mod as1;
 mod as2;
+
+/// Allocate the fixed-size tower on the stack and check the requested order.
+fn empty_tower<const D: usize>(order: usize) -> [[[Complex<f64>; D]; D]; MAX_ORDER_QCD - 2] {
+    assert!(
+        order <= 2,
+        "polarized matching is implemented through two loops"
+    );
+    [[[Complex::zero(); D]; D]; MAX_ORDER_QCD - 2]
+}
 
 /// Singlet matching coefficients in the gluon, light singlet, heavy-quark basis.
 ///
@@ -30,11 +38,7 @@ pub fn A_singlet(
     nf: u8,
     L: f64,
 ) -> [[[Complex<f64>; 3]; 3]; MAX_ORDER_QCD - 2] {
-    assert!(
-        matching_order_qcd <= 2,
-        "polarized matching is implemented through two loops"
-    );
-    let mut tower = [[[Complex::zero(); 3]; 3]; MAX_ORDER_QCD - 2];
+    let mut tower = empty_tower(matching_order_qcd);
     if matching_order_qcd >= 1 {
         tower[0] = as1::A_singlet(cache, nf, L);
     }
@@ -59,11 +63,7 @@ pub fn A_non_singlet(
     nf: u8,
     L: f64,
 ) -> [[[Complex<f64>; 2]; 2]; MAX_ORDER_QCD - 2] {
-    assert!(
-        matching_order_qcd <= 2,
-        "polarized matching is implemented through two loops"
-    );
-    let mut tower = [[[Complex::zero(); 2]; 2]; MAX_ORDER_QCD - 2];
+    let mut tower = empty_tower(matching_order_qcd);
     if matching_order_qcd == 2 {
         tower[1][0][0] = A_qq_ns(cache, nf, L);
     }
@@ -81,24 +81,15 @@ mod tests {
         let mut cache = Cache::new(cmplx!(2., 0.75));
         let tower = A_singlet(2, &mut cache, 4, 1.5);
         let zero = Complex::zero();
-        let one_loop = [
-            [cmplx!(-1., 0.), zero, zero],
-            [zero; 3],
-            [cmplx!(0.5672844480257856, 0.02256244963738919), zero, zero],
-        ];
-        let two_loop = [
-            [
-                cmplx!(-23.655288894279654, -1.085433258440041),
-                cmplx!(5.535743196326397, -1.625113786958242),
-                zero,
-            ],
-            [zero, cmplx!(-1.185748154588731, -0.409906546615632), zero],
-            [
-                cmplx!(-0.8589893335796184, -11.722910525454054),
-                cmplx!(-3.2595739300114417, 1.8687132176677461),
-                zero,
-            ],
-        ];
+        let mut one_loop = [[zero; 3]; 3];
+        one_loop[0][0] = cmplx!(-1., 0.);
+        one_loop[2][0] = cmplx!(0.5672844480257856, 0.02256244963738919);
+        let mut two_loop = [[zero; 3]; 3];
+        two_loop[0][0] = cmplx!(-23.655288894279654, -1.085433258440041);
+        two_loop[0][1] = cmplx!(5.535743196326397, -1.625113786958242);
+        two_loop[1][1] = cmplx!(-1.185748154588731, -0.409906546615632);
+        two_loop[2][0] = cmplx!(-0.8589893335796184, -11.722910525454054);
+        two_loop[2][1] = cmplx!(-3.2595739300114417, 1.8687132176677461);
         assert_approx_eq_cmplx_2d!(f64, tower[0], one_loop, 3, epsilon = 1e-14);
         assert_approx_eq_cmplx_2d!(f64, tower[1], two_loop, 3, epsilon = 1e-13);
         let ns = A_non_singlet(2, &mut cache, 4, 1.5);
@@ -110,7 +101,7 @@ mod tests {
 
     #[test]
     fn gluon_quark_near_negative_pole() {
-        // Eq. (174) evaluated at 80 decimal digits using the digamma and
+        // Eq. (175) evaluated at 80 decimal digits using the digamma and
         // trigamma definitions of S1 and S2. The unshifted double-precision
         // expression subtracts terms of order 1/|N+1|^3 at this point.
         let mut cache = Cache::new(cmplx!(-1., 1e-4));

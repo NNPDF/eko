@@ -3,16 +3,6 @@
 use num::{Zero, complex::Complex};
 use std::f64::consts::PI;
 
-/// The Python CERNlib translation evaluates `1 / V**K1` with complex power.
-/// For the off-axis digamma, match its polar evaluation: rounding in this sum
-/// is amplified when the polarized heavy-gluon first moment cancels.
-fn inverse_power(z: Complex<f64>, k: usize) -> Complex<f64> {
-    if k == 1 && z.im != 0. && z.re != 0. {
-        return Complex::from_polar(z.norm().recip(), -z.arg());
-    }
-    1. / z.powu(k as u32)
-}
-
 #[allow(clippy::excessive_precision, clippy::assign_op_pattern)]
 /// Compute the polygamma functions $\psi_k(z)$.
 ///
@@ -85,12 +75,16 @@ pub(super) fn cern_polygamma(Z: Complex<f64>, K: usize) -> Complex<f64> {
     let mut V = U;
     let mut H = Complex::zero();
     if A < 15. {
-        H = inverse_power(V, K1);
-        for _ in 1..(14 - A_as_int + 1) {
-            V = V + 1.;
-            H = H + inverse_power(V, K1);
+        for _ in A_as_int..15 {
+            // Match the complex power in the Python CERNlib translation for
+            // digamma: its rounding matters when heavy-gluon matching vanishes at N=1.
+            H += if K == 0 && V.re != 0. && V.im != 0. {
+                Complex::from_polar(V.norm().recip(), -V.arg())
+            } else {
+                1. / V.powu(K1 as u32)
+            };
+            V += 1.;
         }
-        V = V + 1.;
     }
     let mut R = 1. / V.powu(2);
     let mut P = R * C[K][6 - 1];

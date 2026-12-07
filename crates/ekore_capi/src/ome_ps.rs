@@ -35,7 +35,7 @@ pub unsafe extern "C" fn ome_ps_A_singlet(
         nf,
         L,
         result,
-        matching_order_qcd > 2,
+        ome_ps_A_singlet_result_len,
         spacelike::A_singlet
     )
 }
@@ -71,7 +71,7 @@ pub unsafe extern "C" fn ome_ps_A_non_singlet(
         nf,
         L,
         result,
-        matching_order_qcd > 2,
+        ome_ps_A_non_singlet_result_len,
         spacelike::A_non_singlet
     )
 }

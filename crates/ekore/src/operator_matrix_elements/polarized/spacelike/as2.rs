@@ -126,13 +126,6 @@ fn A_gg(c: &mut Cache, L: f64) -> Complex<f64> {
     let n = c.n();
     let p = n + 1.;
     let S1 = c.get(K::S1);
-    let ggg_ca = 4.
-        * (-5. * S1 / 9.
-            + (-3. + 13. * n + 16. * n.powu(2) + 6. * n.powu(3) + 3. * n.powu(4))
-                / (9. * n.powu(2) * p.powu(2)));
-    let ggg_cf =
-        (4. + 2. * n - 8. * n.powu(2) + n.powu(3) + 5. * n.powu(4) + 3. * n.powu(5) + n.powu(6))
-            / (n.powu(3) * p.powu(3));
     let agg_cf = (-15. * n.powu(8)
         - 60. * n.powu(7)
         - 82. * n.powu(6)
@@ -153,7 +146,7 @@ fn A_gg(c: &mut Cache, L: f64) -> Complex<f64> {
         / (27. * n.powu(3) * p.powu(3))
         - 4. * S1 * (47. + 56. * n) / (27. * p);
     let l0 = TR * (CF * agg_cf + CA * agg_ca);
-    let l1 = 4. * TR * (CA * ggg_ca + CF * ggg_cf);
+    let l1 = as2::gamma_gg_nf(c);
     let l2 = (2. * BETA_0_HAT * pgg0_beta0(n, S1)
         + 4. * as1::gamma_gq(c, 1) * as1::gamma_qg(c, 1)
         + 8. * BETA_0_HAT.powi(2))
