@@ -75,12 +75,17 @@ pub(super) fn cern_polygamma(Z: Complex<f64>, K: usize) -> Complex<f64> {
     let mut V = U;
     let mut H = Complex::zero();
     if A < 15. {
-        H = 1. / V.powu(K1 as u32);
-        for _ in 1..(14 - A_as_int + 1) {
-            V = V + 1.;
-            H = H + 1. / V.powu(K1 as u32);
+        for _ in A_as_int..15 {
+            // The Python CERNlib translation evaluates 1 / V**K1 in polar form
+            // for the off-axis digamma. Its rounding matters when the polarized
+            // heavy-gluon coefficient cancels at the first Mellin moment.
+            H += if K == 0 && V.re != 0. && V.im != 0. {
+                Complex::from_polar(V.norm().recip(), -V.arg())
+            } else {
+                1. / V.powu(K1 as u32)
+            };
+            V += 1.;
         }
-        V = V + 1.;
     }
     let mut R = 1. / V.powu(2);
     let mut P = R * C[K][6 - 1];

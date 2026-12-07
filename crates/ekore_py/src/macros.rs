@@ -194,36 +194,38 @@ macro_rules! gamma_qed_matrix_body {
     }};
 }
 
-/// Body for an |OME| matrix tower function.
-/// Returning shape `(matching_order_qcd, dim, dim)`.
-macro_rules! ome_matrix_body {
-    (
-        $py:expr, $order:expr, $cache:expr, $nf:expr, $l:expr,
-        $bound:expr, $path:path, $dim:expr
-    ) => {{
-        // sanity checks
-        if $bound {
-            return Err(PyValueError::new_err(format!(
-                "matching_order_qcd out of the supported range, got {}",
-                $order
-            )));
-        }
-
-        let mut cache = $cache.borrow_mut();
-        let ome = $path($order, &mut cache.inner, $nf, $l);
-
-        // transform for return
-        let mut data: Vec<Complex64> = Vec::with_capacity($order * $dim * $dim);
-        for mat in ome.into_iter().take($order) {
-            for row in mat.iter() {
-                for v in row.iter() {
-                    data.push(Complex64::new(v.re, v.im));
-                }
+/// Bind a square OME tower as a C-contiguous NumPy array in loop, row, column order.
+macro_rules! ome_matrix_binding {
+    ($space:ident::$name:ident, dim = $dim:literal, max_order = $max_order:literal, $channel:literal) => {
+        #[doc = concat!("Compute the tower of the ", $channel, " |OME|.")]
+        ///
+        /// # Parameters
+        #[doc = concat!("* `matching_order_qcd`: Number of loop orders to return (0 through ", $max_order, ").")]
+        /// * `cache`: Harmonic sums at the desired Mellin moment.
+        /// * `nf`: Number of active flavors below threshold.
+        /// * `L`: Logarithm of the squared factorization scale divided by the squared heavy-quark mass.
+        ///
+        /// # Returns
+        #[doc = concat!("A `numpy.ndarray` of dtype `complex128` and shape `(matching_order_qcd, ", $dim, ", ", $dim, ")`.")]
+        #[pyfunction(signature = (matching_order_qcd, cache, nf, L))]
+        pub fn $name<'py>(
+            py: Python<'py>,
+            matching_order_qcd: usize,
+            cache: &Bound<'py, Cache>,
+            nf: u8,
+            L: f64,
+        ) -> PyResult<Bound<'py, PyArray3<Complex64>>> {
+            if matching_order_qcd > $max_order {
+                return Err(PyValueError::new_err(format!(
+                    "matching_order_qcd out of the supported range, got {matching_order_qcd}"
+                )));
             }
+            let tower = $space::$name(matching_order_qcd, &mut cache.borrow_mut().inner, nf, L);
+            let matrices: &[[[Complex64; $dim]; $dim]] = &tower[..matching_order_qcd];
+            let data = matrices.as_flattened().as_flattened().to_vec();
+            PyArray1::from_vec(py, data)
+                .reshape([matching_order_qcd, $dim, $dim])
+                .map_err(|err| PyValueError::new_err(err.to_string()))
         }
-
-        PyArray1::from_vec($py, data)
-            .reshape([$order, $dim, $dim])
-            .map_err(|e| PyValueError::new_err(e.to_string()))
-    }};
+    };
 }

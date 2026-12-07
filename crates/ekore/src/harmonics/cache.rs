@@ -5,7 +5,7 @@ use num::{Zero, complex::Complex};
 use crate::harmonics::{g_functions, w1, w2, w3, w4, w5};
 
 /// List of available elements.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum K {
     /// $S_1(N)$
     S1,
@@ -47,36 +47,16 @@ pub(crate) enum K {
     Sm21e,
     /// $S_{-2,1}(N)$ odd moments
     Sm21o,
+    /// $S_1(N+1)$
+    S1p1,
+    /// $S_2(N+1)$
+    S2p1,
+    /// $g_3(N+1)$
+    G3p1,
 }
 
-impl K {
-    fn idx(&self) -> usize {
-        match self {
-            K::S1 => 0,
-            K::S2 => 1,
-            K::S3 => 2,
-            K::S4 => 3,
-            K::S5 => 4,
-            K::S1h => 5,
-            K::S2h => 6,
-            K::S3h => 7,
-            K::S1mh => 8,
-            K::S2mh => 9,
-            K::S3mh => 10,
-            K::G3 => 11,
-            K::Sm1e => 12,
-            K::Sm1o => 13,
-            K::Sm2e => 14,
-            K::Sm2o => 15,
-            K::Sm3e => 16,
-            K::Sm3o => 17,
-            K::Sm21e => 18,
-            K::Sm21o => 19,
-        }
-    }
-}
-
-const CACHE_SIZE: usize = 20;
+// G3p1 is the last key in the contiguous enum.
+const CACHE_SIZE: usize = K::G3p1 as usize + 1;
 
 /// Hold all cached values.
 ///
@@ -85,7 +65,7 @@ const CACHE_SIZE: usize = 20;
 pub struct Cache {
     /// Mellin N
     n: Complex<f64>,
-    /// Flat lookup table indexed by K::idx()
+    /// Flat lookup table indexed by the key discriminant
     m: [Option<Complex<f64>>; CACHE_SIZE],
 }
 
@@ -105,7 +85,7 @@ impl Cache {
 
     /// Retrieve an element.
     pub(crate) fn get(&mut self, k: K) -> Complex<f64> {
-        let idx = k.idx();
+        let idx = k as usize;
         if let Some(val) = self.m[idx] {
             return val;
         }
@@ -131,6 +111,13 @@ impl Cache {
             K::Sm3o => w3::Sm3o(self),
             K::Sm21e => w3::Sm21e(self),
             K::Sm21o => w3::Sm21o(self),
+            // In the half-unit disk around the pole, forward recurrence would
+            // subtract terms of order |N+1|^-w to recover a regular value.
+            K::S1p1 if (self.n + 1.).norm_sqr() < 0.25 => w1::S1(self.n + 1.),
+            K::S2p1 if (self.n + 1.).norm_sqr() < 0.25 => w2::S2(self.n + 1.),
+            K::S1p1 => self.get(K::S1) + 1. / (self.n + 1.),
+            K::S2p1 => self.get(K::S2) + 1. / (self.n + 1.).powu(2),
+            K::G3p1 => g_functions::g3p1(self),
         };
         // insert
         self.m[idx] = Some(val);
@@ -173,7 +160,7 @@ mod tests {
 
     #[test]
     fn test_cache_idx_mapping() {
-        let all_variants = [
+        let keys: [K; CACHE_SIZE] = [
             K::S1,
             K::S2,
             K::S3,
@@ -194,22 +181,17 @@ mod tests {
             K::Sm3o,
             K::Sm21e,
             K::Sm21o,
+            K::S1p1,
+            K::S2p1,
+            K::G3p1,
         ];
-        // size: number of variants matches CACHE_SIZE
-        assert_eq!(all_variants.len(), CACHE_SIZE);
-
-        let mut c = Cache::new(cmplx!(2., 0.));
-        let mut seen = [false; CACHE_SIZE];
-        for v in all_variants {
-            let idx = v.idx();
-            // mapping is continuous: no duplicate indices
-            assert!(!seen[idx], "duplicate index {idx}");
-            seen[idx] = true;
-            // exercises Cache::get(), panics if idx() >= CACHE_SIZE (size check)
-            c.get(v);
+        let mut cache = Cache::new(cmplx!(2., 0.));
+        // Each key indexes its own slot in declaration order.
+        for (slot, key) in keys.into_iter().enumerate() {
+            assert_eq!(key as usize, slot);
+            let value = cache.get(key);
+            assert_eq!(cache.m[slot], Some(value));
         }
-        // every slot 0..CACHE_SIZE was covered (no holes)
-        assert!(seen.iter().all(|&b| b), "index mapping has holes");
     }
 
     #[test]
