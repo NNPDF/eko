@@ -5,7 +5,6 @@ use std::f64::consts::LN_2;
 
 use crate::constants::{ZETA2, ZETA3};
 use crate::harmonics::cache::{Cache, K};
-use crate::harmonics::g_functions::g3;
 use crate::harmonics::polygamma::cern_polygamma;
 
 /// Compute the harmonic sum $S_3(N)$.
@@ -33,13 +32,13 @@ pub(super) fn Sm3o(c: &mut Cache) -> Complex<f64> {
 /// Analytic continuation of harmonic sum $S_{-2,1}(N)$ for even moments.
 pub(super) fn Sm21e(c: &mut Cache) -> Complex<f64> {
     let hSm1 = c.get(K::Sm1e);
-    let g3p1 = g3(c.n() + 1., c.get(K::S1p1));
+    let g3p1 = c.get(K::G3p1);
     ZETA2 * hSm1 - 5. / 8. * ZETA3 + ZETA2 * LN_2 - g3p1
 }
 
 /// Analytic continuation of harmonic sum $S_{-2,1}(N)$ for odd moments.
 pub(super) fn Sm21o(c: &mut Cache) -> Complex<f64> {
     let hSm1 = c.get(K::Sm1o);
-    let g3p1 = g3(c.n() + 1., c.get(K::S1p1));
+    let g3p1 = c.get(K::G3p1);
     ZETA2 * hSm1 - 5. / 8. * ZETA3 + ZETA2 * LN_2 + g3p1
 }

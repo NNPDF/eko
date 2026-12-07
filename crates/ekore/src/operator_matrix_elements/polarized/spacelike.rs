@@ -1,41 +1,40 @@
 //! Longitudinally polarized, space-like heavy-flavor matching.
 //!
 //! We use $L = \ln(\mu_F^2/m_h^2)$, the opposite sign to the logarithm in
-//! [Bierenbaum et al.](crate::bib::Bierenbaum2022biv). At two loops the
+//! [\[Bierenbaum:2022biv\]](crate::bib::Bierenbaum2022biv). At two loops the
 //! pure-singlet entry includes the finite M-scheme transformation. The gluonic
 //! entries follow the Python reference convention (see [issue 268](https://github.com/NNPDF/eko/issues/268)).
 
+use crate::constants::MAX_ORDER_QCD;
 use crate::harmonics::cache::Cache;
+use crate::operator_matrix_elements::unpolarized::spacelike::as2::A_qq_ns;
 use num::Zero;
 use num::complex::Complex;
 
 mod as1;
 mod as2;
 
-/// Highest power of the strong coupling in the polarized matching coefficients.
-pub const MAX_MATCHING_ORDER: usize = 2;
-
 /// Singlet matching coefficients in the gluon, light singlet, heavy-quark basis.
 ///
 /// Evaluates Eqs. (104), (111), (133), (138), (174), (186) and (187) of
-/// [Bierenbaum et al.](crate::bib::Bierenbaum2022biv) at the moment in `cache`,
+/// [\[Bierenbaum:2022biv\]](crate::bib::Bierenbaum2022biv) at the moment in `cache`,
 /// with `nf` active flavors below threshold. The first axis indexes powers of
 /// the strong coupling starting at one. Unrequested coefficients are zero.
 ///
 /// # Panics
 ///
-/// Panics for orders above [`MAX_MATCHING_ORDER`].
+/// Panics for matching orders above two.
 pub fn A_singlet(
     matching_order_qcd: usize,
     cache: &mut Cache,
     nf: u8,
     L: f64,
-) -> [[[Complex<f64>; 3]; 3]; MAX_MATCHING_ORDER] {
+) -> [[[Complex<f64>; 3]; 3]; MAX_ORDER_QCD - 2] {
     assert!(
-        matching_order_qcd <= MAX_MATCHING_ORDER,
+        matching_order_qcd <= 2,
         "polarized matching is implemented through two loops"
     );
-    let mut tower = [[[Complex::zero(); 3]; 3]; MAX_MATCHING_ORDER];
+    let mut tower = [[[Complex::zero(); 3]; 3]; MAX_ORDER_QCD - 2];
     if matching_order_qcd >= 1 {
         tower[0] = as1::A_singlet(cache, nf, L);
     }
@@ -48,25 +47,25 @@ pub fn A_singlet(
 /// Non-singlet matching coefficients in the light and heavy-quark basis.
 ///
 /// The one-loop term vanishes. At two loops only the light-light entry survives,
-/// given by Eq. (133) of [Bierenbaum et al.](crate::bib::Bierenbaum2022biv).
+/// given by Eq. (133) of [\[Bierenbaum:2022biv\]](crate::bib::Bierenbaum2022biv).
 /// It is independent of the number of light flavors. Unrequested slots are zero.
 ///
 /// # Panics
 ///
-/// Panics for orders above [`MAX_MATCHING_ORDER`].
+/// Panics for matching orders above two.
 pub fn A_non_singlet(
     matching_order_qcd: usize,
     cache: &mut Cache,
-    _nf: u8,
+    nf: u8,
     L: f64,
-) -> [[[Complex<f64>; 2]; 2]; MAX_MATCHING_ORDER] {
+) -> [[[Complex<f64>; 2]; 2]; MAX_ORDER_QCD - 2] {
     assert!(
-        matching_order_qcd <= MAX_MATCHING_ORDER,
+        matching_order_qcd <= 2,
         "polarized matching is implemented through two loops"
     );
-    let mut tower = [[[Complex::zero(); 2]; 2]; MAX_MATCHING_ORDER];
+    let mut tower = [[[Complex::zero(); 2]; 2]; MAX_ORDER_QCD - 2];
     if matching_order_qcd == 2 {
-        tower[1][0][0] = as2::A_qq_ns(cache, L);
+        tower[1][0][0] = A_qq_ns(cache, nf, L);
     }
     tower
 }
@@ -126,7 +125,7 @@ mod tests {
 
     #[test]
     fn first_moment() {
-        // Quark-number conservation and vanishing one-loop heavy-gluon mixing.
+        // Non-singlet axial-current conservation and vanishing one-loop heavy-gluon mixing.
         let mut cache = Cache::new(cmplx!(1., 0.));
         for l in [-2., 0., 2.] {
             assert_eq!(A_singlet(1, &mut cache, 3, l)[0][2][0], Complex::zero());

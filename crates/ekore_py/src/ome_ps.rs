@@ -34,7 +34,7 @@ pub fn A_singlet<'py>(
         cache,
         nf,
         L,
-        matching_order_qcd > spacelike::MAX_MATCHING_ORDER,
+        matching_order_qcd > 2,
         spacelike::A_singlet,
         3
     )
@@ -65,7 +65,7 @@ pub fn A_non_singlet<'py>(
         cache,
         nf,
         L,
-        matching_order_qcd > spacelike::MAX_MATCHING_ORDER,
+        matching_order_qcd > 2,
         spacelike::A_non_singlet,
         2
     )

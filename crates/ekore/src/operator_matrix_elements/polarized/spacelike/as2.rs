@@ -1,4 +1,4 @@
-//! Two-loop polarized, space-like heavy-flavor matching.
+//! |NNLO| |QCD|.
 
 use num::{Zero, complex::Complex};
 use std::f64::consts::PI;
@@ -6,6 +6,7 @@ use std::f64::consts::PI;
 use crate::anomalous_dimensions::polarized::spacelike::{as1, as2};
 use crate::constants::{CA, CF, TR, ZETA2, ZETA3};
 use crate::harmonics::cache::{Cache, K};
+use crate::operator_matrix_elements::unpolarized::spacelike::as2::A_qq_ns;
 
 /// Change in the one-loop beta function when activating one flavor.
 const BETA_0_HAT: f64 = -4. / 3. * TR;
@@ -16,38 +17,10 @@ fn pgg0_beta0(n: Complex<f64>, S1: Complex<f64>) -> Complex<f64> {
     8. * CA * (S1 - 2. / (n + n * n))
 }
 
-/// Light-quark non-singlet coefficient, Eq. (133) of
-/// [Bierenbaum et al.](crate::bib::Bierenbaum2022biv).
-pub(super) fn A_qq_ns(c: &mut Cache, L: f64) -> Complex<f64> {
-    let n = c.n();
-    let p = n + 1.;
-    let S1 = c.get(K::S1);
-    let S2 = c.get(K::S2);
-    let S3 = c.get(K::S3);
-    let gamma1_hat = -CF
-        * TR
-        * (4. / 3.)
-        * (-8. * S2 + (40. / 3.) * S1
-            - (3. * n.powu(4) + 6. * n.powu(3) + 47. * n.powu(2) + 20. * n - 12.)
-                / (3. * n.powu(2) * p.powu(2)));
-    let aqq = TR
-        * CF
-        * (-(8. / 3.) * S3 - (8. / 3.) * ZETA2 * S1
-            + (40. / 9.) * S2
-            + 2. * ZETA2 * (3. * n.powu(2) + 3. * n + 2.) / (3. * n * p)
-            - 224. * S1 / 27.
-            + (219. * n.powu(6) + 657. * n.powu(5) + 1193. * n.powu(4) + 763. * n.powu(3)
-                - 40. * n.powu(2)
-                - 48. * n
-                + 72.)
-                / (54. * n.powu(3) * p.powu(3)));
-    let l2 = 0.5 * BETA_0_HAT * as1::gamma_ns(c, 1);
-    let l0 = aqq - l2 * ZETA2;
-    l2 * L.powi(2) - 0.5 * gamma1_hat * L + l0
-}
-
-/// Heavy-quark pure-singlet coefficient, Eq. (138) of
-/// [Bierenbaum et al.](crate::bib::Bierenbaum2022biv), with the finite M-scheme shift.
+/// |NNLO| heavy-light pure-singlet |OME|.
+///
+/// Implements Eq. (138) with the M-scheme shift of Eq. (141) of [\[Bierenbaum:2022biv\]](crate::bib::Bierenbaum2022biv).
+/// The constant term uses the sign yielding the first moment in Eq. (155).
 fn A_hq_ps(c: &mut Cache, nf: u8, L: f64) -> Complex<f64> {
     let n = c.n();
     let p = n + 1.;
@@ -65,8 +38,9 @@ fn A_hq_ps(c: &mut Cache, nf: u8, L: f64) -> Complex<f64> {
     l2 * L.powi(2) - as2::gamma_ps(c, 1) * L + l0
 }
 
-/// Heavy-gluon coefficient, Eq. (111) of
-/// [Bierenbaum et al.](crate::bib::Bierenbaum2022biv).
+/// |NNLO| heavy-gluon |OME|.
+///
+/// Implements Eq. (111) of [\[Bierenbaum:2022biv\]](crate::bib::Bierenbaum2022biv).
 fn A_hg(c: &mut Cache, L: f64) -> Complex<f64> {
     let n = c.n();
     let n2 = n.powu(2);
@@ -82,8 +56,7 @@ fn A_hg(c: &mut Cache, L: f64) -> Complex<f64> {
     let S3 = c.get(K::S3);
     // The polarized singlet continues from odd moments.
     let Sm21 = c.get(K::Sm21o);
-    // S_w(n/2) - S_w((n-1)/2) = 2^(w-1) (S_-w^even - S_-w^odd).
-    // Shift the (n+1)/2 sums back by one before taking these differences.
+    // S_w(N/2) - S_w((N-1)/2) = 2^(w-1) (S_-w^even - S_-w^odd).
     let half_diff2 = 2. * (c.get(K::Sm2e) - c.get(K::Sm2o));
     let half_diff3 = 4. * (c.get(K::Sm3e) - c.get(K::Sm3o));
 
@@ -129,11 +102,13 @@ fn A_hg(c: &mut Cache, L: f64) -> Complex<f64> {
     l2 * L.powi(2) - l1 * L + l0
 }
 
-/// Gluon-quark coefficient, Eq. (174) of [Bierenbaum et al.](crate::bib::Bierenbaum2022biv).
+/// |NNLO| gluon-quark |OME|.
+///
+/// Implements Eq. (175) of [\[Bierenbaum:2022biv\]](crate::bib::Bierenbaum2022biv).
 fn A_gq(c: &mut Cache, L: f64) -> Complex<f64> {
     let n = c.n();
     let p = n + 1.;
-    // Shift the sums to N+1 in Eq. (174). The apparent cubic and quadratic
+    // Shift the sums to N+1 in Eq. (175). The apparent cubic and quadratic
     // poles cancel algebraically, leaving only the simple pole at N = -1.
     let S1p1 = c.get(K::S1p1);
     let S2p1 = c.get(K::S2p1);
@@ -144,7 +119,9 @@ fn A_gq(c: &mut Cache, L: f64) -> Complex<f64> {
     l2 * L.powi(2) - l1 * L + l0
 }
 
-/// Gluon-gluon coefficient, Eq. (187) of [Bierenbaum et al.](crate::bib::Bierenbaum2022biv).
+/// |NNLO| gluon-gluon |OME|.
+///
+/// Implements Eq. (188) of [\[Bierenbaum:2022biv\]](crate::bib::Bierenbaum2022biv).
 fn A_gg(c: &mut Cache, L: f64) -> Complex<f64> {
     let n = c.n();
     let p = n + 1.;
@@ -189,7 +166,7 @@ pub(super) fn A_singlet(c: &mut Cache, nf: u8, L: f64) -> [[Complex<f64>; 3]; 3]
     let zero = Complex::zero();
     [
         [A_gg(c, L), A_gq(c, L), zero],
-        [zero, A_qq_ns(c, L), zero],
+        [zero, A_qq_ns(c, nf, L), zero],
         [A_hg(c, L), A_hq_ps(c, nf, L), zero],
     ]
 }

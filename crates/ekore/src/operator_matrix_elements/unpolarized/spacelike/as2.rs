@@ -12,7 +12,7 @@ use crate::operator_matrix_elements::unpolarized::spacelike::as1;
 /// |NNLO| light-light non-singlet |OME|.
 ///
 /// Implements Eq. (B.4) of [\[Buza:1996wv\]](crate::bib::Buza1996wv).
-pub(super) fn A_qq_ns(c: &mut Cache, _nf: u8, L: f64) -> Complex<f64> {
+pub(crate) fn A_qq_ns(c: &mut Cache, _nf: u8, L: f64) -> Complex<f64> {
     let N = c.n();
     let S1 = c.get(K::S1);
     let S2 = c.get(K::S2);

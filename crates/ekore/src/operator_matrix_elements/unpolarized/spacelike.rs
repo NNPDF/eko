@@ -4,7 +4,7 @@ use crate::harmonics::cache::Cache;
 use num::Zero;
 use num::complex::Complex;
 pub(crate) mod as1;
-mod as2;
+pub(crate) mod as2;
 
 /// Compute the tower of the unpolarized, space-like singlet |OME|.
 ///

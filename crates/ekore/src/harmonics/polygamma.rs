@@ -3,8 +3,9 @@
 use num::{Zero, complex::Complex};
 use std::f64::consts::PI;
 
-/// Reciprocal terms in the polygamma recurrence. For the digamma, use
-/// the polar magnitude and phase of a complex argument, as in the reference.
+/// The Python CERNlib translation evaluates `1 / V**K1` with complex power.
+/// For the off-axis digamma, match its polar evaluation: rounding in this sum
+/// is amplified when the polarized heavy-gluon first moment cancels.
 fn inverse_power(z: Complex<f64>, k: usize) -> Complex<f64> {
     if k == 1 && z.im != 0. && z.re != 0. {
         return Complex::from_polar(z.norm().recip(), -z.arg());

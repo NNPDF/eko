@@ -8,10 +8,7 @@ use ekore::operator_matrix_elements::polarized::spacelike;
 /// Returns zero for an empty tower or an order above two.
 #[unsafe(no_mangle)]
 pub extern "C" fn ome_ps_A_singlet_result_len(matching_order_qcd: usize) -> usize {
-    result_len_body!(
-        matching_order_qcd > spacelike::MAX_MATCHING_ORDER,
-        matching_order_qcd * 9
-    )
+    result_len_body!(matching_order_qcd > 2, matching_order_qcd * 9)
 }
 
 /// Write the polarized singlet matching tower in row-major order, with shape
@@ -38,7 +35,7 @@ pub unsafe extern "C" fn ome_ps_A_singlet(
         nf,
         L,
         result,
-        matching_order_qcd > spacelike::MAX_MATCHING_ORDER,
+        matching_order_qcd > 2,
         spacelike::A_singlet
     )
 }
@@ -47,10 +44,7 @@ pub unsafe extern "C" fn ome_ps_A_singlet(
 /// Returns zero for an empty tower or an order above two.
 #[unsafe(no_mangle)]
 pub extern "C" fn ome_ps_A_non_singlet_result_len(matching_order_qcd: usize) -> usize {
-    result_len_body!(
-        matching_order_qcd > spacelike::MAX_MATCHING_ORDER,
-        matching_order_qcd * 4
-    )
+    result_len_body!(matching_order_qcd > 2, matching_order_qcd * 4)
 }
 
 /// Write the polarized non-singlet matching tower in row-major order, with shape
@@ -77,7 +71,7 @@ pub unsafe extern "C" fn ome_ps_A_non_singlet(
         nf,
         L,
         result,
-        matching_order_qcd > spacelike::MAX_MATCHING_ORDER,
+        matching_order_qcd > 2,
         spacelike::A_non_singlet
     )
 }
