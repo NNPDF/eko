@@ -180,15 +180,10 @@ macro_rules! ome_matrix_body {
             return;
         }
         unsafe {
-            let cache = &mut *$cache;
+            let tower = $path($order, &mut *$cache, $nf, $l);
+            let values = tower[..$order].as_flattened().as_flattened();
             // The caller may supply uninitialized storage.
-            for (i, value) in $path($order, cache, $nf, $l)
-                .into_iter()
-                .take($order)
-                .flatten()
-                .flatten()
-                .enumerate()
-            {
+            for (i, &value) in values.iter().enumerate() {
                 $result.add(i).write(value.into());
             }
         }

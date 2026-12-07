@@ -126,25 +126,23 @@ fn A_gg(c: &mut Cache, L: f64) -> Complex<f64> {
     let n = c.n();
     let p = n + 1.;
     let S1 = c.get(K::S1);
-    let agg_cf = (-15. * n.powu(8)
+    let n2 = n.powu(2);
+    let n3 = n.powu(3);
+    let n4 = n.powu(4);
+    let n5 = n.powu(5);
+    let n6 = n.powu(6);
+    // R3 and R8 are the polynomials in Eqs. (180) and (189).
+    let r3 = 15. * n6 + 45. * n5 + 374. * n4 + 601. * n3 + 161. * n2 - 24. * n + 36.;
+    let r8 = -15. * n.powu(8)
         - 60. * n.powu(7)
-        - 82. * n.powu(6)
-        - 44. * n.powu(5)
-        - 15. * n.powu(4)
-        - 4. * n.powu(2)
+        - 82. * n6
+        - 44. * n5
+        - 15. * n4
+        - 4. * n2
         - 12. * n
-        - 8.)
-        / (n.powu(4) * p.powu(4));
-    let agg_ca = 2.
-        * (15. * n.powu(6)
-            + 45. * n.powu(5)
-            + 374. * n.powu(4)
-            + 601. * n.powu(3)
-            + 161. * n.powu(2)
-            - 24. * n
-            + 36.)
-        / (27. * n.powu(3) * p.powu(3))
-        - 4. * S1 * (47. + 56. * n) / (27. * p);
+        - 8.;
+    let agg_ca = 2. * r3 / (27. * n3 * p.powu(3)) - 4. * S1 * (47. + 56. * n) / (27. * p);
+    let agg_cf = r8 / (n4 * p.powu(4));
     let l0 = TR * (CF * agg_cf + CA * agg_ca);
     let l1 = as2::gamma_gg_nf(c);
     let l2 = (2. * BETA_0_HAT * pgg0_beta0(n, S1)

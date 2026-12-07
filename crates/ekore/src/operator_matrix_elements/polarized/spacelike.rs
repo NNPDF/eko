@@ -22,12 +22,17 @@ fn empty_tower<const D: usize>(order: usize) -> [[[Complex<f64>; D]; D]; MAX_ORD
     [[[Complex::zero(); D]; D]; MAX_ORDER_QCD - 2]
 }
 
-/// Singlet matching coefficients in the gluon, light singlet, heavy-quark basis.
+/// Compute the tower of the polarized, space-like singlet |OME|.
 ///
-/// Evaluates Eqs. (104), (111), (133), (138), (174), (186) and (187) of
-/// [\[Bierenbaum:2022biv\]](crate::bib::Bierenbaum2022biv) at the moment in `cache`,
-/// with `nf` active flavors below threshold. The first axis indexes powers of
-/// the strong coupling starting at one. Unrequested coefficients are zero.
+/// Evaluates the first `matching_order_qcd` coefficients at the Mellin moment in `cache`,
+/// with `nf` light flavors below threshold and $L = \ln(\mu_F^2/m_h^2)$.
+/// Returns an array of shape `(MAX_ORDER_QCD - 2, 3, 3)` in the gluon, light singlet,
+/// heavy-quark basis. The first matrix is the one-loop coefficient. Unrequested entries are zero.
+///
+/// # Available perturbative orders:
+///
+/// - $a_s^1$: Eqs. (104) and (186) of [\[Bierenbaum:2022biv\]](crate::bib::Bierenbaum2022biv).
+/// - $a_s^2$: Eqs. (111), (133), (138), (174) and (187) of [\[Bierenbaum:2022biv\]](crate::bib::Bierenbaum2022biv).
 ///
 /// # Panics
 ///
@@ -48,11 +53,17 @@ pub fn A_singlet(
     tower
 }
 
-/// Non-singlet matching coefficients in the light and heavy-quark basis.
+/// Compute the tower of the polarized, space-like non-singlet |OME|.
 ///
-/// The one-loop term vanishes. At two loops only the light-light entry survives,
-/// given by Eq. (133) of [\[Bierenbaum:2022biv\]](crate::bib::Bierenbaum2022biv).
-/// It is independent of the number of light flavors. Unrequested slots are zero.
+/// Evaluates the first `matching_order_qcd` coefficients at the Mellin moment in `cache`
+/// with $L = \ln(\mu_F^2/m_h^2)$. They are independent of the light-flavor count `nf`.
+/// Returns an array of shape `(MAX_ORDER_QCD - 2, 2, 2)` in the light and heavy-quark
+/// basis. The first matrix is the one-loop coefficient. Unrequested entries are zero.
+///
+/// # Available perturbative orders:
+///
+/// - $a_s^1$: The non-singlet coefficient vanishes.
+/// - $a_s^2$: Only the light-light entry contributes, Eq. (133) of [\[Bierenbaum:2022biv\]](crate::bib::Bierenbaum2022biv).
 ///
 /// # Panics
 ///

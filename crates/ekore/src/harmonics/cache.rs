@@ -160,7 +160,7 @@ mod tests {
 
     #[test]
     fn test_cache_idx_mapping() {
-        let all_variants = [
+        let keys: [K; CACHE_SIZE] = [
             K::S1,
             K::S2,
             K::S3,
@@ -185,21 +185,13 @@ mod tests {
             K::S2p1,
             K::G3p1,
         ];
-        // size: number of variants matches CACHE_SIZE
-        assert_eq!(all_variants.len(), CACHE_SIZE);
-
-        let mut c = Cache::new(cmplx!(2., 0.));
-        let mut seen = [false; CACHE_SIZE];
-        for v in all_variants {
-            let idx = v as usize;
-            // mapping is continuous: no duplicate indices
-            assert!(!seen[idx], "duplicate index {idx}");
-            seen[idx] = true;
-            // exercises Cache::get(), panics if idx() >= CACHE_SIZE (size check)
-            c.get(v);
+        let mut cache = Cache::new(cmplx!(2., 0.));
+        // Each key indexes its own slot in declaration order.
+        for (slot, key) in keys.into_iter().enumerate() {
+            assert_eq!(key as usize, slot);
+            let value = cache.get(key);
+            assert_eq!(cache.m[slot], Some(value));
         }
-        // every slot 0..CACHE_SIZE was covered (no holes)
-        assert!(seen.iter().all(|&b| b), "index mapping has holes");
     }
 
     #[test]

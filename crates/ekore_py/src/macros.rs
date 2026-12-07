@@ -206,7 +206,7 @@ macro_rules! ome_matrix_binding {
         /// * `L`: Logarithm of the squared factorization scale divided by the squared heavy-quark mass.
         ///
         /// # Returns
-        #[doc = concat!("A NumPy `complex128` array of shape `(matching_order_qcd, ", $dim, ", ", $dim, ")`.")]
+        #[doc = concat!("A `numpy.ndarray` of dtype `complex128` and shape `(matching_order_qcd, ", $dim, ", ", $dim, ")`.")]
         #[pyfunction(signature = (matching_order_qcd, cache, nf, L))]
         pub fn $name<'py>(
             py: Python<'py>,

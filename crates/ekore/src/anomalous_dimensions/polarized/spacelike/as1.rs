@@ -2,16 +2,13 @@
 
 use num::complex::Complex;
 
-use super::super::super::unpolarized::spacelike::as1::gamma_ns as unpol;
 use crate::constants::{CA, CF, TR};
 use crate::harmonics::cache::{Cache, K};
 
 /// Compute the non-singlet anomalous dimension.
 ///
 /// Identical to the unpolarized counterpart.
-pub(crate) fn gamma_ns(c: &mut Cache, nf: u8) -> Complex<f64> {
-    unpol(c, nf)
-}
+pub(crate) use crate::anomalous_dimensions::unpolarized::spacelike::as1::gamma_ns;
 
 /// Compute the quark-gluon anomalous dimension.
 ///

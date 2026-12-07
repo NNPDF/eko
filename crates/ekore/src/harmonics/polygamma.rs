@@ -76,8 +76,9 @@ pub(super) fn cern_polygamma(Z: Complex<f64>, K: usize) -> Complex<f64> {
     let mut H = Complex::zero();
     if A < 15. {
         for _ in A_as_int..15 {
-            // Match the complex power in the Python CERNlib translation for
-            // digamma: its rounding matters when heavy-gluon matching vanishes at N=1.
+            // The Python CERNlib translation evaluates 1 / V**K1 in polar form
+            // for the off-axis digamma. Its rounding matters when the polarized
+            // heavy-gluon coefficient cancels at the first Mellin moment.
             H += if K == 0 && V.re != 0. && V.im != 0. {
                 Complex::from_polar(V.norm().recip(), -V.arg())
             } else {
