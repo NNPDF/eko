@@ -6,7 +6,9 @@ import enum
 
 import numpy as np
 import pytest
+from scipy.integrate import solve_ivp
 
+from eko.beta import beta_qcd, beta_qed
 from eko.couplings import Couplings, compute_matching_coeffs_up, couplings_mod_ev
 from eko.io.types import EvolutionMethod
 from eko.quantities.couplings import CouplingEvolutionMethod, CouplingsInfo
@@ -348,3 +350,95 @@ class TestCouplings:
         # multi-element arrays should raise TypeError
         with pytest.raises(TypeError):
             sc.a(np.array([100.0, 200.0]))
+
+    def test_expanded_alphaem_running_long_path(self):
+        """Check the QCD correction to the expanded alphaem running on long paths."""
+        couplings = CouplingsInfo.from_dict(
+            dict(
+                alphas=0.118,
+                alphaem=0.00781,
+                ref=(91.0, 5),
+                em_running=True,
+            )
+        )
+        sc = {
+            method: Couplings(
+                couplings,
+                (1, 1),
+                method=method,
+                masses=masses,
+                hqm_scheme=QuarkMassScheme.POLE,
+                thresholds_ratios=[0.0, 0.0, np.inf],
+            )
+            for method in [
+                CouplingEvolutionMethod.EXPANDED,
+                CouplingEvolutionMethod.EXACT,
+            ]
+        }
+        for q2 in [1.65**2, 1e1, 1e6, 1e8, 1e10]:
+            np.testing.assert_allclose(
+                sc[CouplingEvolutionMethod.EXPANDED].a_em(q2),
+                sc[CouplingEvolutionMethod.EXACT].a_em(q2),
+                rtol=3e-4,
+            )
+
+    def test_beta_qed_aem2as2_running(self):
+        """Check that beta_QED^(2,2) enters the alphaem running from NNLO QCD on."""
+        nf, nl = 5, 3
+        alpharef = np.array([0.118, 0.00781])
+        muref = 91.0
+        couplings = CouplingsInfo.from_dict(
+            dict(
+                alphas=alpharef[0],
+                alphaem=alpharef[1],
+                ref=(muref, nf),
+                em_running=True,
+            )
+        )
+        b_qcd = [beta_qcd((k, 0), nf) for k in (2, 3, 4)]
+        b_mix = beta_qcd((2, 1), nf)
+        b_qed = {k: beta_qed(k, nf, nl) for k in [(0, 2), (1, 2), (2, 2)]}
+
+        def reference(qcd, with_22, q2):
+            def rge(_t, a):
+                das = -(a[0] ** 2) * (
+                    sum(a[0] ** k * b for k, b in enumerate(b_qcd[:qcd])) + a[1] * b_mix
+                )
+                dae = -(a[1] ** 2) * (
+                    b_qed[(0, 2)]
+                    + a[0] * b_qed[(1, 2)]
+                    + with_22 * a[0] ** 2 * b_qed[(2, 2)]
+                )
+                return [das, dae]
+
+            res = solve_ivp(
+                rge,
+                (0, np.log(q2 / muref**2)),
+                alpharef / (4.0 * np.pi),
+                method="Radau",
+                rtol=1e-10,
+                atol=1e-14,
+            )
+            return res.y[:, -1]
+
+        for qcd in [2, 3]:
+            sc = Couplings(
+                couplings,
+                (qcd, 1),
+                method=CouplingEvolutionMethod.EXACT,
+                masses=masses,
+                hqm_scheme=QuarkMassScheme.POLE,
+                thresholds_ratios=[0.0, 0.0, np.inf],
+            )
+            for q2 in [1e1, 1e6]:
+                a_em = sc.a_em(q2)
+                with_22 = reference(qcd, True, q2)[1]
+                without_22 = reference(qcd, False, q2)[1]
+                # the term is visible ...
+                assert abs(with_22 / without_22 - 1) > 2e-5
+                # ... and only included from NNLO QCD on
+                expected, other = (
+                    (with_22, without_22) if qcd >= 3 else (without_22, with_22)
+                )
+                np.testing.assert_allclose(a_em, expected, rtol=2e-6)
+                assert abs(a_em / other - 1) > 1e-5

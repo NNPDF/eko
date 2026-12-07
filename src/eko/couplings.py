@@ -324,11 +324,22 @@ def couplings_expanded_alphaem_running(
                 * b_qcd((2, 1), nf)
                 * np.log(1 + beta0_qcd * couplings_ref[1] * lmu)
             )
+            # integrate a_s with the LO solution of a_s
             res_aem += (
                 -(couplings_ref[1] ** 2)
-                * b_qed((1, 2), nf, nl)
-                * np.log(1 + beta0_qed * couplings_ref[0] * lmu)
+                * beta_qed((1, 2), nf, nl)
+                / beta0_qcd
+                * np.log(1 + beta0_qcd * couplings_ref[0] * lmu)
             )
+            if order[0] >= 3:
+                # integrate a_s^2 with the LO solution of a_s
+                res_aem += (
+                    -(couplings_ref[1] ** 2)
+                    * beta_qed((2, 2), nf, nl)
+                    * couplings_ref[0] ** 2
+                    * lmu
+                    / (1 + beta0_qcd * couplings_ref[0] * lmu)
+                )
     return np.array([res_as, res_aem])
 
 
@@ -564,7 +575,7 @@ class Couplings:
 
         beta_qcd_vec = [beta_qcd((2, 0), nf)]
         beta_qcd_mix = 0
-        beta_qed_mix = 0
+        beta_qed_mix = [0.0]
         # NLO
         if self.order[0] >= 2:
             beta_qcd_vec.append(beta_qcd((3, 0), nf))
@@ -593,7 +604,10 @@ class Couplings:
             beta_qed_vec = [beta_qed((0, 2), nf, nl)]
             if not self.decoupled_running:
                 beta_qcd_mix = beta_qcd((2, 1), nf)
-                beta_qed_mix = beta_qed((1, 2), nf, nl)  # order[0] is always at least 1
+                # order[0] is always at least 1
+                beta_qed_mix = [beta_qed((1, 2), nf, nl)]
+                if self.order[0] >= 3:
+                    beta_qed_mix.append(beta_qed((2, 2), nf, nl))
             if self.order[1] >= 2:
                 beta_qed_vec.append(beta_qed((0, 3), nf, nl))
 
@@ -605,7 +619,7 @@ class Couplings:
             )
             rge_qed = -(a[1] ** 2) * (
                 np.sum([a[1] ** k * b for k, b in enumerate(beta_qed_vec)])
-                + a[0] * beta_qed_mix
+                + a[0] * np.sum([a[0] ** k * b for k, b in enumerate(beta_qed_mix)])
             )
             res = np.array([rge_qcd, rge_qed])
             return res
