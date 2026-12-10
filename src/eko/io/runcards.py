@@ -247,6 +247,9 @@ class Legacy:
         # here PTO: 0 means truly LO, no QED matching is available so far.
         new["matching_order"] = old.get("PTO_matching", [old["PTO"], 0])
         new["use_fhmruvv"] = old.get("use_fhmruvv", True)
+        # NOTE (HELL): forward the small-x resummation switch, otherwise a
+        # legacy card asking for it would silently be evolved at fixed order
+        new["smallx_res"] = old.get("smallx_res", 0) or 0
         return TheoryCard.from_dict(new)
 
     @property

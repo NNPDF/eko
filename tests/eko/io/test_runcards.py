@@ -41,3 +41,37 @@ def test_legacy_fallback():
     assert rc.Legacy.fallback(None, None, 3) == 3
     assert rc.Legacy.fallback(None, None, None) is None
     assert rc.Legacy.fallback(None, None, None, default=7) == 7
+
+
+LEGACY_THEORY = dict(
+    PTO=2,
+    QED=0,
+    FNS="FFNS",
+    NfFF=4,
+    ModEv="EXA",
+    XIF=1.0,
+    HQ="POLE",
+    mc=1.51,
+    mb=4.92,
+    mt=172.5,
+    kcThr=1.0,
+    kbThr=1.0,
+    ktThr=1.0,
+    alphas=0.118,
+    alphaqed=0.007496,
+    Qref=91.2,
+    nfref=5,
+    Qedref=91.2,
+    MaxNfPdf=5,
+    MaxNfAs=5,
+)
+
+
+def test_legacy_smallx_res():
+    # the switch defaults to off ...
+    assert rc.Legacy(LEGACY_THEORY, {}).new_theory.smallx_res == 0
+    # ... and it must not get lost in the conversion
+    for value in (0, 1):
+        legacy = rc.Legacy({**LEGACY_THEORY, "smallx_res": value}, {})
+        assert legacy.new_theory.smallx_res == value
+    assert rc.Legacy({**LEGACY_THEORY, "smallx_res": None}, {}).new_theory.smallx_res == 0
