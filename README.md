@@ -32,9 +32,9 @@ This module is scheduled for removal once we move the ekore content to Rust (see
 
 In Rust you can access these elements through the `ekore` crate <a href="https://crates.io/crates/ekore" ><img alt="crates.io" src="https://img.shields.io/crates/v/ekore"></a>
 
-### C
+### C, C++ and Fortran
 
-In C you can access these elements through the `ekore_capi` crate <a href="https://crates.io/crates/ekore_capi"><img alt="crates.io" src="https://img.shields.io/crates/v/ekore_capi"></a>
+The `ekore_capi` crate provides a C interface with C++17 and Fortran 2008 wrappers. <a href="https://crates.io/crates/ekore_capi"><img alt="crates.io" src="https://img.shields.io/crates/v/ekore_capi"></a>
 
 For installation instructions and usage see the documentation: <a href="https://docs.rs/ekore_capi/"><img alt="Docs" src="https://docs.rs/ekore_capi/badge.svg"></a>
 

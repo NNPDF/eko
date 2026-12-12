@@ -203,8 +203,9 @@ This internal crate exports C function pointers (such as `rust_quad_ker`) that `
 
 #### Multi-Language Support
 
-- **C & C++:** Directly includable via `#include <ekore_capi/ekore_capi.h>` and linkable via `pkg-config --cflags --libs ekore_capi`.
-- **Fortran:** Consumable via Fortran 2003+ `iso_c_binding` interoperability definitions, allowing Fortran codes to bind to C function symbols and struct memory layouts.
+- C programs include `<ekore_capi.h>` and use `pkg-config --cflags --libs ekore_capi`.
+- C++17 programs include `<ekore_cppapi.hpp>`. The move-only `ekore::capi::Cache` owns the C handle and the wrappers return vectors of complex coefficients.
+- Fortran 2008 programs compile `ekore_fapi.f90` and `use ekore_capi`. The module binds to C with `iso_c_binding` and returns allocatable complex arrays and a status code.
 - **Other FFI Consumers:** Usable in any language or environment supporting C dynamic library loading (e.g., Julia, Python `ctypes`/`cffi`, Mathematica).
 
 #### Distribution & Tooling
@@ -212,12 +213,11 @@ This internal crate exports C function pointers (such as `rust_quad_ker`) that `
 - **Pre-built binaries:** An installer script `crates/ekore_capi/install-capi.sh` allows downloading and installing pre-built shared/static libraries for Linux and macOS.
 - **Poe tasks:**
   - `poe build-capi`: Compiles and packages the C library into `crates/ekore_capi/dist/`.
-  - `poe ctest`: Runs the C test runner script (`crates/ekore_capi/tests/run_tests.sh`).
+  - `poe ctest` runs the C, C++ and Fortran tests against the installed files in `dist/`. Set `CC`, `CXX` and `FC` to select compilers.
 
 #### Testing Status
 
-- **C Tests:** A suite of C tests exists under `crates/ekore_capi/tests/c/` (covering unpolarized anomalous dimensions, polarized anomalous dimensions, OMEs, and constants), compiled and verified via `run_tests.sh`.
-- **Fortran / C++ Tests:** While Fortran and C++ interoperability is architecturally supported via the C ABI, dedicated automated test suites (especially for Fortran) are not yet present in the repository (tracked under [#566](https://github.com/NNPDF/eko/issues/566)).
+The shared [test runner](../crates/ekore_capi/tests/run_tests.sh) checks the C API and both wrappers. The C++ and Fortran tests cover quark number and momentum conservation, heavy-flavor matching and a complex Mellin moment. Use `poe ctest --valgrind` for memory checks.
 
 ---
 
