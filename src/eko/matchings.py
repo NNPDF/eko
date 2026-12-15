@@ -110,7 +110,7 @@ class Atlas:
         [Segment(5, 10, 3), Segment(10, 20, 4), Segment(20, 25, 5)]
 
         If the number of flavor has been reached, it will continue walking
-        without matchin again.
+        without matching again.
         >>> Atlas([10, 20, 30], (5, 3)).path((25, 4))
         [Segment(5, 10, 3), Segment(10, 25, 4)]
 
