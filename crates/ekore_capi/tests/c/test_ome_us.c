@@ -35,10 +35,10 @@ static int test_a_non_singlet(void)
 
     /* LO */
     for (int k = 0; k < 4; k++)
-        fail |= check("a_non_singlet", "LO", a[k].re, a[k].im, 0., 0., 1e-14);
+        fail |= check("a_non_singlet", "LO", a[k].re, a[k].im, 0., 0., 1e-14, 0.);
     /* NNLO */
     for (int k = 4; k < 8; k++)
-        fail |= check("a_non_singlet", "NNLO", a[k].re, a[k].im, 0., 0., 1e-14);
+        fail |= check("a_non_singlet", "NNLO", a[k].re, a[k].im, 0., 0., 1e-14, 0.);
 
     cache_delete(c);
     if (!fail) printf("PASS test_a_non_singlet\n");
@@ -59,15 +59,15 @@ static int test_a_singlet(void)
 
     /* LO */
     fail |= check("a_singlet", "LO col2 sum",
-                  a[2].re + a[5].re + a[8].re, a[2].im + a[5].im + a[8].im, 0., 0., 1e-10);
+                  a[2].re + a[5].re + a[8].re, a[2].im + a[5].im + a[8].im, 0., 0., 1e-10, 0.);
     fail |= check("a_singlet", "LO col0 sum",
-                  a[0].re + a[3].re + a[6].re, a[0].im + a[3].im + a[6].im, 0., 0., 1e-12);
+                  a[0].re + a[3].re + a[6].re, a[0].im + a[3].im + a[6].im, 0., 0., 1e-12, 0.);
 
     /* NNLO */
     fail |= check("a_singlet", "NNLO col0 sum",
-                  a[9].re + a[12].re + a[15].re, a[9].im + a[12].im + a[15].im, 0., 0., 2e-6);
+                  a[9].re + a[12].re + a[15].re, a[9].im + a[12].im + a[15].im, 0., 0., 2e-6, 0.);
     fail |= check("a_singlet", "NNLO col1 sum",
-                  a[10].re + a[13].re + a[16].re, a[10].im + a[13].im + a[16].im, 0., 0., 1e-11);
+                  a[10].re + a[13].re + a[16].re, a[10].im + a[13].im + a[16].im, 0., 0., 1e-11, 0.);
 
     cache_delete(c);
     if (!fail) printf("PASS test_a_singlet\n");
@@ -86,12 +86,12 @@ static int test_guards(void)
     for (int i = 0; i < 9; i++) a_s[i] = sentinel;
     ome_us_A_singlet(3, c, nf, L, a_s);
     for (int i = 0; i < 9; i++)
-        fail |= check("guards", "A_singlet order3 untouched", a_s[i].re, a_s[i].im, sentinel.re, sentinel.im, 0.);
+        fail |= check("guards", "A_singlet order3 untouched", a_s[i].re, a_s[i].im, sentinel.re, sentinel.im, 0., 0.);
 
     ComplexF64 a_ns[4] = {sentinel, sentinel, sentinel, sentinel};
     ome_us_A_non_singlet(3, c, nf, L, a_ns);
     for (int i = 0; i < 4; i++)
-        fail |= check("guards", "A_non_singlet order3 untouched", a_ns[i].re, a_ns[i].im, sentinel.re, sentinel.im, 0.);
+        fail |= check("guards", "A_non_singlet order3 untouched", a_ns[i].re, a_ns[i].im, sentinel.re, sentinel.im, 0., 0.);
 
     cache_delete(c);
     if (!fail) printf("PASS test_guards\n");

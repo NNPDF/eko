@@ -6,7 +6,8 @@
 /* Returns 1 on failure, 0 on success. Prints a diagnostic to stderr on failure. */
 int check(const char *test, const char *label,
           double got_re, double got_im,
-          double exp_re, double exp_im, double eps);
+          double exp_re, double exp_im,
+          double atol, double rtol);
 
 int check_len(const char *label, size_t got, size_t expected);
 
