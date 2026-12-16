@@ -328,3 +328,97 @@ pub(super) fn gamma_singlet(c: &mut Cache, nf: u8) -> [[Complex<f64>; 2]; 2] {
         [gamma_gq(c, nf), gamma_gg(c, nf)],
     ]
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::as2::gamma_gq as as2_gamma_gq;
+    use super::*;
+    use crate::constants::{ZETA2, ZETA3};
+    use crate::harmonics::cache::Cache;
+    use crate::{assert_approx_eq_cmplx, cmplx};
+    use num::complex::Complex;
+
+    const NF: u8 = 5;
+
+    #[test]
+    fn physical_constraints() {
+        // qg helicity conservation
+        let mut c = Cache::new(cmplx!(1., 0.));
+        assert_approx_eq_cmplx!(
+            f64,
+            gamma_qg(&mut c, NF),
+            cmplx!(0.00294317, 0.),
+            epsilon = 1e-7
+        );
+
+        // gluon momentum
+        let mut c = Cache::new(cmplx!(2., 0.));
+        let gS2 = gamma_singlet(&mut c, NF);
+        assert_approx_eq_cmplx!(f64, gS2[0][1] + gS2[1][1], cmplx!(9.26335, 0.), rel = 7e-4);
+    }
+
+    #[test]
+    fn N2() {
+        let mut c = Cache::new(cmplx!(2., 0.));
+        let gS2 = gamma_singlet(&mut c, NF);
+        assert_approx_eq_cmplx!(f64, gS2[0][0], gamma_nsp(&mut c, NF) + gamma_ps(&mut c, NF));
+        assert_approx_eq_cmplx!(f64, gS2[0][1], gamma_qg(&mut c, NF));
+        assert_approx_eq_cmplx!(f64, gS2[1][0], cmplx!(94.03246210458832, 0.), rel = 1e-12);
+        assert_approx_eq_cmplx!(f64, gS2[1][1], gamma_gg(&mut c, NF));
+    }
+
+    #[test]
+    fn ns_sea() {
+        let ref_moments = [
+            // reference value from eq 27 of Moch:2015usa
+            (20. / 9.) * (23. - 12. * ZETA2 - 16. * ZETA3),
+            -0.0004286694101508916 * (-12139.872394862155 - 21888. * -0.6738675265146354),
+            0.5486968449931413 * (3.844116190831125 + 6.624 * -0.712742410330442),
+            1.1187158441230356 + 1.927437641723356 * -0.7278824381560618,
+            0.6893728427287487 + 1.1939643347050755 * -0.7354233751216146,
+        ];
+        for (i, &mom) in ref_moments.iter().enumerate() {
+            let n = cmplx!(1. + 2. * (i as f64), 0.);
+            let mut c = Cache::new(n);
+            assert_approx_eq_cmplx!(
+                f64,
+                -gamma_nss(&mut c, NF),
+                cmplx!(mom * (NF as f64), 0.),
+                rel = 5e-7
+            );
+        }
+    }
+
+    #[test]
+    fn ns() {
+        const N: Complex<f64> = cmplx!(3.45, 0.);
+        let mut c = Cache::new(N);
+        assert_approx_eq_cmplx!(
+            f64,
+            gamma_nsv(&mut c, NF),
+            gamma_nsm(&mut c, NF) + gamma_nss(&mut c, NF)
+        );
+        assert_approx_eq_cmplx!(f64, unpol_nsm(&mut c, NF), gamma_nsp(&mut c, NF));
+        assert_approx_eq_cmplx!(f64, unpol_nsp(&mut c, NF), gamma_nsm(&mut c, NF));
+    }
+
+    #[test]
+    fn axial_anomaly() {
+        // violation of the axial current conservation happens only through loops
+        const N: Complex<f64> = cmplx!(1., 0.);
+        let mut c = Cache::new(N);
+        assert_approx_eq_cmplx!(
+            f64,
+            gamma_ps(&mut c, NF),
+            -2.0 * (NF as f64) * as2_gamma_gq(&mut c, NF),
+            rel = 3e-6
+        );
+        // TODO: activate this test once the beta function will be available
+        // assert_approx_eq_cmplx!(
+        //     f64,
+        //     gamma_gg(&mut c, NF),
+        //     -1.0 * beta_qcd_as4(NF),
+        //     rel = 2e-5
+        // );
+    }
+}

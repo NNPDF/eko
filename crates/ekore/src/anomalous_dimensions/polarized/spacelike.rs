@@ -107,7 +107,7 @@ mod tests {
     fn test_shapes() {
         const NF: u8 = 4;
         const N: Complex<f64> = cmplx!(2., 0.);
-        for order_qcd in 1..=2usize {
+        for order_qcd in 1..=3usize {
             let mut cache = Cache::new(N);
             let gamma_ns = gamma_ns_qcd(order_qcd, PID_NSP, &mut cache, NF);
             assert_eq!(gamma_ns.len(), MAX_ORDER_QCD - 1);
@@ -135,7 +135,7 @@ mod tests {
         // LO
         assert_approx_eq_cmplx!(
             f64,
-            gamma_ns_qcd(2, PID_NSP, &mut cache, NF)[0],
+            gamma_ns_qcd(3, PID_NSP, &mut cache, NF)[0],
             cmplx!(0., 0.),
             epsilon = 1e-14
         );
@@ -148,11 +148,27 @@ mod tests {
             2,
             epsilon = 2e-6
         );
+
+        // NNLO
+        assert_approx_eq_cmplx_1d!(
+            f64,
+            gamma_ns_qcd(3, PID_NSP, &mut cache, NF),
+            [cmplx!(0., 0.); 3],
+            3,
+            epsilon = 2e-4
+        );
+        let gamma_nsv = gamma_ns_qcd(3, PID_NSV, &mut cache, NF);
+        assert!(gamma_nsv.iter().any(|x| x.norm() > 1e-6));
+        assert_approx_eq_cmplx!(
+            f64,
+            gamma_ns_qcd(3, PID_NSM, &mut cache, NF)[2],
+            as3::gamma_nsm(&mut cache, NF)
+        );
     }
 
     #[test]
     fn test_gamma_singlet_qcd() {
-        // reference combinations from the individual as1/as2 modules
+        // reference combinations from the individual as1/as2/as3 modules
         use crate::constants::{CA, CF, TR};
         use num::traits::Pow;
         use std::f64::consts::PI;
@@ -160,7 +176,7 @@ mod tests {
         const NF: u8 = 5;
         const N: Complex<f64> = cmplx!(2., 0.);
         let mut cache = Cache::new(N);
-        let gamma_s = gamma_singlet_qcd(2, &mut cache, NF);
+        let gamma_s = gamma_singlet_qcd(3, &mut cache, NF);
 
         // LO
         assert_approx_eq_cmplx!(
@@ -187,6 +203,14 @@ mod tests {
                 0.
             ),
             epsilon = 1e-9
+        );
+
+        // NNLO
+        assert_approx_eq_cmplx!(
+            f64,
+            gamma_s[2][0][1] + gamma_s[2][1][1],
+            cmplx!(9.26335, 0.),
+            rel = 7e-4
         );
     }
 
