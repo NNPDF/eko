@@ -138,6 +138,16 @@ of :math:`a_s = \alpha_s/(4\pi)` and :math:`a_{em} = \alpha_{em}/(4\pi)`. The av
 - ``order=(n,0)``: with :math:`n=1,2,3,4` correspond to the pure |QCD| evolution at |LO|, |NLO|, |NNLO| and |N3LO| in which the |QCD| splitting functions are expanded up to :math:`\mathcal{O}(a_s^n)` and the strong coupling is evolved using the n-th coefficient of the beta function, i.e. :math:`\beta_{n-1}`.
 - ``order=(n,m)``; with :math:`n=1,2,3,4` and :math:`m=1,2` corresponds to the mixed |QED| :math:`\otimes` |QCD| evolution in which the splitting functions are expanded up to :math:`\mathcal{O}(a_s^na_{em}^m)`, the stromg coupling is evolved using up to the n-th coefficient of the beta function and the electromagnetic coupling is kept fixed.
 
+If the electromagnetic coupling is running (``em_running``), its beta function
+
+.. math::
+    \frac{da_{em}(\mu_R^2)}{d\ln\mu_R^2} = - a_{em}^2 \left( \beta_{QED}^{(0,2)}
+    + a_{em} \beta_{QED}^{(0,3)} + a_s \beta_{QED}^{(1,2)} + a_s^2 \beta_{QED}^{(2,2)} \right)
+
+includes :math:`\beta_{QED}^{(0,2)}` and :math:`\beta_{QED}^{(1,2)}` for :math:`m \geq 1`,
+:math:`\beta_{QED}^{(0,3)}` for :math:`m = 2` and :math:`\beta_{QED}^{(2,2)}` :cite:`Billis:2019evv` for :math:`n \geq 3`.
+The mixed terms :math:`\beta_{QED}^{(1,2)}` and :math:`\beta_{QED}^{(2,2)}` are dropped if the running is decoupled.
+
 Observe that the case :math:`n=0` is not allowed, since it would correspond to the pure |QED| evolution or (if :math:`m > 0`) no evolution at all.
 
 Sum Rules

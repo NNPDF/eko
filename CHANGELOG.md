@@ -17,8 +17,10 @@ Items without prefix refer to a global change.
 
 ### Added
 - py: QED beta function coefficient `beta_qed((2, 2))` at $\mathcal{O}(a_{em}^2 a_s^2)$ ([#510](https://github.com/NNPDF/eko/issues/510))
+- py: Include `beta_qed((2, 2))` in the `alphaem` running (exact and expanded) for QCD order >= 3
 ### Fixed
 - Improve tar extraction method. Thank you Dilanka Kaushal Hewage (@r3vpwnx). ([#599](https://github.com/NNPDF/eko/pull/599))
+- py: Fix the QCD correction to the expanded `alphaem` running, which used the QED instead of the QCD beta0 and gave `nan` above ~40 TeV
 
 ## [0.15.8](https://github.com/NNPDF/eko/compare/v0.15.7...v0.15.8) - 2026-11-10
 
