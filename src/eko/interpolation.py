@@ -169,7 +169,12 @@ def evaluate_Nx(N, logx, area_list):
                 low = 0.0
             else:
                 lnxmin = np.log(xmin)
-                low = np.exp(N * (lnxmin - logx) + i * lnxmin)
+                # Drop lower bound when x >= xmin (see doc/source/theory/Mellin.rst
+                # "Inversion of Factorizable Kernels"; matches log_evaluate_Nx)
+                if logx >= lnxmin or np.abs(logx - lnxmin) < _atol_eps:
+                    low = 0.0
+                else:
+                    low = np.exp(N * (lnxmin - logx) + i * lnxmin)
             up = np.exp(N * (lnxmax - logx) + i * lnxmax)
             res += coef * (up - low) / (N + i)
     return res

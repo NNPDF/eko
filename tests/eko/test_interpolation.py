@@ -220,6 +220,20 @@ class TestBasisFunction:
                 assert_almost_equal(p0N(N, lnx), p0Nref(N, lnx))
                 assert_almost_equal(p1N(N, lnx), p1Nref(N, lnx))
 
+    def test_eval_N_drops_lower_bound(self):
+        """Verify linear evaluate_Nx drops lower bound (doc/source/theory/Mellin.rst).
+
+        Reference integral for p_0(x) = (1 - x) / (1 - 0.1) on (0.1, 1.0)
+        at x = 0.2 > 0.1 retains only the upper bound (x_max = 1).
+        """
+        xg = interpolation.XGrid([0.1, 1.0], log=False)
+        inter_N = interpolation.InterpolatorDispatcher(xg, 1)
+        p0N = inter_N[0]
+        lnx = np.log(0.2)  # strictly inside (0.1, 1.0), so logx > log(xmin)
+        for N in [1.0, 2.0, complex(1.0, 1.0)]:
+            partial_ref = ((1.0 / N - 1.0 / (N + 1.0)) / 0.9) * np.exp(-N * lnx)
+            assert_almost_equal(p0N(N, lnx), partial_ref)
+
     def test_log_eval_N(self):
         xg = interpolation.XGrid([np.exp(-1.0), 1.0], True)
         inter_N = interpolation.InterpolatorDispatcher(xg, 1)

@@ -28,9 +28,14 @@ class TestOpMember:
             assert_almost_equal(d.error, mae + mbe)
 
         # add to 0
-        for c in [0 + a, a + 0, a - 0, 0 - a]:
+        for c in [0 + a, a + 0, a - 0]:
             assert_almost_equal(c.value, ma)
             assert_almost_equal(c.error, mae)
+        neg_a = 0 - a
+        assert_almost_equal(neg_a.value, -ma)
+        assert_almost_equal(neg_a.error, mae)
+        assert_almost_equal((b - a).value, mb - ma)
+        assert_almost_equal((-(b - a)).value, (a - b).value)
 
         # errors:
         # wrong other
