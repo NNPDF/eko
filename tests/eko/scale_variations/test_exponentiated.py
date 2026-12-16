@@ -49,3 +49,19 @@ def test_gamma_ns_qed_fact():
     gamma_ns_as4aem2_1 = gamma_variation_qed(gamma_ns.copy(), (4, 2), 3, 3, -1, True)
     gamma_ns_N3LO_1 = gamma_variation(gamma_ns.copy()[1:, 0], (4, 0), 3, -1)
     np.testing.assert_allclose(gamma_ns_as4aem2_1[1:, 0], gamma_ns_N3LO_1)
+
+
+def test_gamma_ns_qed_fact_fixed_alphaem():
+    """Verify gamma_variation_qed returns adjusted array when alphaem_running=False."""
+    gamma_ns = np.array(
+        [
+            [0.0, 1.0, 0.5, 0.25, 0.125],
+            [0.2, 0.1, 0.0, 0.0, 0.0],
+            [0.15, 0.0, 0.0, 0.0, 0.0],
+        ]
+    ).transpose()
+    res = gamma_variation_qed(gamma_ns.copy(), (4, 2), 3, 3, -1.0, False)
+    assert res is not None
+    expected_qcd = gamma_variation(gamma_ns.copy()[1:, 0], (4, 0), 3, -1.0)
+    np.testing.assert_allclose(res[1:, 0], expected_qcd)
+    np.testing.assert_allclose(res[0, 2], gamma_ns[0, 2])
