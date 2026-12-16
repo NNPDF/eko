@@ -203,3 +203,15 @@ pub fn Falcioni2023luc() {}
 ///
 /// DOI: [10.1016/j.physletb.2023.138215](https:dx.doi.org/10.1016/j.physletb.2023.138215)
 pub fn Falcioni2023vqq() {}
+
+#[allow(non_snake_case)]
+/// Additional results on the four-loop flavour-singlet splitting functions in QCD
+///
+/// Falcioni, G. and Herzog, F. and Moch, S. and Pelloni, A. and Vogt, A.
+///
+/// Published in: Phys. Lett. B 875 (2026), 140278
+///
+/// e-Print: [2512.10783](https://arxiv.org/abs/2512.10783)
+///
+/// DOI: [10.1016/j.physletb.2026.140278](https:dx.doi.org/10.1016/j.physletb.2026.140278)
+pub fn Falcioni2025hfz() {}

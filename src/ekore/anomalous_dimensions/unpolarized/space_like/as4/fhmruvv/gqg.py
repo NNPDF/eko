@@ -12,7 +12,8 @@ from ......harmonics.log_functions import lm11, lm12, lm13, lm14, lm14m1, lm15, 
 def gamma_qg(n, nf, cache, variation):
     r"""Compute the |N3LO| quark-gluon singlet anomalous dimension.
 
-    The routine is taken from :cite:`Falcioni:2023vqq`.
+    The routine is taken from :cite:`Falcioni:2023vqq`,
+    the case :math:`n_f=6` from :cite:`Falcioni:2025hfz`.
 
     Parameters
     ----------
@@ -63,7 +64,7 @@ def gamma_qg(n, nf, cache, variation):
         + y1L5cff * lm15m1(n, S1, S2, S3, S4, S5)
     )
 
-    # The selected approximations for nf = 3, 4, 5
+    # The selected approximations for nf = 3, 4, 5, 6
     if nf == 3:
         P3qgApp1 = (
             P3QG01
@@ -151,8 +152,37 @@ def gamma_qg(n, nf, cache, variation):
             - 126212.0 * lm11(n, S1)
             + 385995.0 * (S1 - n * (np.pi**2 / 6 - S2)) / n**2
         )
+    elif nf == 6:
+        P3qgApp1 = (
+            P3QG01
+            + 375000.0 * -(1 / (-1 + n) ** 2)
+            + 1595330.0 * 1 / ((-1 + n) * n)
+            - 477729.0 * 1 / n
+            + 637552.0 * (3 + n) / (2 + 3 * n + n**2)
+            + 931556.0 * -1 / n**2
+            - 387017.0 * 2 / n**3
+            + 187509.0 * -6 / n**4
+            + 715.5 * lm13(n, S1, S2, S3)
+            + 20710.0 * lm12(n, S1, S2)
+            + 91373.0 * lm11(n, S1)
+            - 346374.0 * (S1 - n * (np.pi**2 / 6 - S2)) / n**2
+        )
+        P3qgApp2 = (
+            P3QG01
+            + 270000.0 * -(1 / (-1 + n) ** 2)
+            + 912695.0 * 1 / ((-1 + n) * n)
+            - 200034.0 * 1 / n
+            - 189918.0 * (3 + n) / (2 + 3 * n + n**2)
+            + 603114.0 * -1 / n**2
+            - 190521.0 * 2 / n**3
+            + 56661.0 * -6 / n**4
+            - 1224.3 * lm13(n, S1, S2, S3)
+            - 16453.0 * lm12(n, S1, S2)
+            - 150856.0 * lm11(n, S1)
+            + 410661.0 * (S1 - n * (np.pi**2 / 6 - S2)) / n**2
+        )
     else:
-        raise NotImplementedError("nf=6 is not available at N3LO")
+        raise NotImplementedError("Select nf=3,..,6 for N3LO evolution")
 
     # We return one of the two error-band representatives
     # or the present best estimate, their average
