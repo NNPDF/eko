@@ -1,13 +1,14 @@
 """Manage assets used during computation."""
 
 import base64
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, Generic, Literal, Optional, Type, TypeVar
 
 import yaml
 
 from .access import AccessConfigs
+from .dictlike import raw_field
 from .items import Header, Operator
 
 NBYTES = 8
@@ -123,7 +124,7 @@ class Inventory(Generic[H]):
 
         # always save the header on disk
         headpath = self.path / header_name(header)
-        headpath.write_text(yaml.dump(asdict(header)), encoding="utf-8")
+        headpath.write_text(yaml.safe_dump(raw_field(header)), encoding="utf-8")
 
         # in case of contentless, set empty cache and exit
         if self.contentless:

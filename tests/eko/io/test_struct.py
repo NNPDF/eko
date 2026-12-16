@@ -32,6 +32,11 @@ class TestEKO:
             with pytest.raises(RuntimeError, match="missing"):
                 with struct.EKO.create(tmp_path / "Blub2.tar") as builder:
                     _ = builder.load_cards(*args).build()
+        # what can not be read back should not be written in the first place
+        operator_card.mugrid = [(object(), 5)]
+        with pytest.raises(yaml.representer.RepresenterError):
+            with struct.EKO.create(tmp_path / "Blub3.tar") as builder:
+                _ = builder.load_cards(theory_card, operator_card).build()
 
     def test_load_error(self, tmp_path):
         # try to read from a non-tar path
