@@ -49,9 +49,12 @@ def test_A_2_shape():
     assert aNS2.shape == (2, 2)
     assert aS2.shape == (3, 3)
 
-    # check q line equal to the h line for non intrinsic
-    assert aS2[1].all() == aS2[2].all()
-    assert aNS2[0].all() == aNS2[1].all()
+    # Check non-intrinsic matching matrix zeros and shared qq element
+    np.testing.assert_allclose(aS2[1, 1], aNS2[0, 0])
+    np.testing.assert_allclose(aS2[1, 0], 0.0)
+    np.testing.assert_allclose(aS2[:, 2], np.zeros(3))
+    np.testing.assert_allclose(aNS2[:, 1], np.zeros(2))
+    np.testing.assert_allclose(aNS2[1, :], np.zeros(2))
 
 
 def test_pegasus_sign():
