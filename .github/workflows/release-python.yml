@@ -9,22 +9,18 @@ on:
     inputs:
       tag:
         description: >-
-          Existing release tag to (re)publish. Use this to complete a release
-          whose tag-triggered run failed partway.
-        required: true
+          Existing release tag to (re)publish. Leave empty to run a dry-run
+          build and upload the package as a workflow artifact.
+        required: false
         type: string
 
 permissions:
   contents: read
-  id-token: write
 
 jobs:
-  publish:
-    name: 📦 PyPI (🐍 ${{ vars.PYTHON_VERSION_WORKFLOWS }})
-    environment:
-      name: pypi
+  build:
+    name: 📦 Build (🐍 ${{ vars.PYTHON_VERSION_WORKFLOWS }})
     runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/') || github.event.inputs.tag != ''
 
     steps:
       - uses: actions/checkout@v7
@@ -33,6 +29,7 @@ jobs:
           # tags needed for dynamic versioning
           fetch-depth: 0
       - name: Validate tag
+        if: startsWith(github.ref, 'refs/tags/') || github.event.inputs.tag != ''
         env:
           TAG: ${{ github.event.inputs.tag || github.ref_name }}
           IS_DISPATCH: ${{ github.event_name == 'workflow_dispatch' }}
@@ -52,6 +49,7 @@ jobs:
             fi
           fi
       - name: Check if already published
+        if: startsWith(github.ref, 'refs/tags/') || github.event.inputs.tag != ''
         env:
           TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
@@ -61,13 +59,6 @@ jobs:
             echo "::error::eko version '$VERSION' is already published on PyPI."
             exit 1
           fi
-      - name: Set release version
-        env:
-          TAG: ${{ github.event.inputs.tag || github.ref_name }}
-        run: |
-          # Strip leading 'v' if present
-          VERSION="${TAG#v}"
-          echo "POETRY_DYNAMIC_VERSIONING_BYPASS=${VERSION}" >> "$GITHUB_ENV"
       - name: Set up Python ${{ vars.PYTHON_VERSION_WORKFLOWS }} 🐍
         id: setup-python
         uses: actions/setup-python@v7
@@ -116,6 +107,28 @@ jobs:
         run: |
           # package the pure python wheel
           poetry build
+      - name: Upload distribution artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-dist
+          path: dist
+
+  publish:
+    name: 📦 Publish to PyPI
+    environment:
+      name: pypi
+    runs-on: ubuntu-latest
+    needs: [build]
+    if: startsWith(github.ref, 'refs/tags/') || github.event.inputs.tag != ''
+    permissions:
+      id-token: write
+
+    steps:
+      - name: Download distribution artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: python-dist
+          path: dist
       - name: Publish distribution 📦 to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
