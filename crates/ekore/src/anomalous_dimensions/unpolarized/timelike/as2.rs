@@ -139,3 +139,389 @@ pub(super) fn gamma_nsm(c: &mut Cache, nf: u8) -> Complex<f64> {
 
     -result
 }
+
+/// Compute the |NLO| quark-quark singlet anomalous dimension.
+pub(super) fn gamma_qqs(c: &mut Cache, nf: u8) -> Complex<f64> {
+    let N = c.n();
+
+    #[rustfmt::skip]
+    let qqS1 =
+        CF
+        * (nf as f64)
+        * (
+            (
+                4.0
+                * (
+                    8.0
+                    + 44.0 * N
+                    + 46.0 * N.powu(2)
+                    + 21.0 * N.powu(3)
+                    + 14.0 * N.powu(4)
+                    + 15.0 * N.powu(5)
+                    + 10.0 * N.powu(6)
+                    + 2.0 * N.powu(7)
+                )
+            )
+            / ((-1.0 + N) * N.powu(3) * (1.0 + N).powu(3) * (2.0 + N).powu(2))
+        );
+    qqS1
+}
+
+/// Compute the |NLO| quark-gluon anomalous dimension.
+pub(super) fn gamma_qg(c: &mut Cache, nf: u8) -> Complex<f64> {
+    let N = c.n();
+    let S1 = c.get(K::S1);
+    let S2 = c.get(K::S2);
+    let Sm2 = c.get(K::Sm2e);
+    let nf = nf as f64;
+
+    #[rustfmt::skip]
+    let qg1 =
+        nf
+        * CF
+        * (
+            (
+                2.0
+                * (
+                    8.0
+                    + 12.0 * N
+                    + 18.0 * N.powu(2)
+                    + 77.0 * N.powu(3)
+                    + 127.0 * N.powu(4)
+                    + 104.0 * N.powu(5)
+                    + 45.0 * N.powu(6)
+                    + 9.0 * N.powu(7)
+                )
+            )
+            / (N.powu(3) * (1.0 + N).powu(3) * (2.0 + N).powu(2))
+            - (
+                4.0
+                * S1
+                * (
+                    -8.0
+                    - 12.0 * N
+                    + 22.0 * N.powu(2)
+                    + 25.0 * N.powu(3)
+                    + 10.0 * N.powu(4)
+                    + 3.0 * N.powu(5)
+                )
+            )
+            / (N.powu(2) * (1.0 + N).powu(2) * (2.0 + N).powu(2))
+            + (4.0 * S1.powu(2) * (2.0 + N + N.powu(2))) / (N * (1.0 + N) * (2.0 + N))
+            - (20.0 * S2 * (2.0 + N + N.powu(2))) / (N * (1.0 + N) * (2.0 + N))
+        );
+
+    #[rustfmt::skip]
+    let qg2 =
+        nf
+        * CA
+        * (
+            (
+                4.0
+                * (
+                    144.0
+                    + 600.0 * N
+                    + 980.0 * N.powu(2)
+                    + 2366.0 * N.powu(3)
+                    + 2564.0 * N.powu(4)
+                    + 379.0 * N.powu(5)
+                    - 1177.0 * N.powu(6)
+                    - 1037.0 * N.powu(7)
+                    - 423.0 * N.powu(8)
+                    - 76.0 * N.powu(9)
+                    - 288.0 * ZETA2 * N.powu(2)
+                    - 720.0 * ZETA2 * N.powu(3)
+                    - 504.0 * ZETA2 * N.powu(4)
+                    + 180.0 * ZETA2 * N.powu(5)
+                    + 576.0 * ZETA2 * N.powu(6)
+                    + 504.0 * ZETA2 * N.powu(7)
+                    + 216.0 * ZETA2 * N.powu(8)
+                    + 36.0 * ZETA2 * N.powu(9)
+                    - 180.0 * N.powu(3)
+                    - 72.0 * N.powu(4)
+                    + 108.0 * N.powu(5)
+                    + 108.0 * N.powu(6)
+                    + 36.0 * N.powu(7)
+                )
+            )
+            / (9.0 * (-1.0 + N) * N.powu(3) * (1.0 + N).powu(3) * (2.0 + N).powu(3))
+            + (8.0 * Sm2 * (2.0 + N + N.powu(2))) / (N * (1.0 + N) * (2.0 + N))
+            + (
+                4.0
+                * S1
+                * (
+                    -48.0
+                    - 100.0 * N
+                    + 40.0 * N.powu(2)
+                    + 77.0 * N.powu(3)
+                    + 32.0 * N.powu(4)
+                    + 11.0 * N.powu(5)
+                )
+            )
+            / (3.0 * N.powu(2) * (1.0 + N).powu(2) * (2.0 + N).powu(2))
+            - (4.0 * S1.powu(2) * (2.0 + N + N.powu(2))) / (N * (1.0 + N) * (2.0 + N))
+            + (12.0 * S2 * (2.0 + N + N.powu(2))) / (N * (1.0 + N) * (2.0 + N))
+        );
+
+    #[rustfmt::skip]
+    let qg3 =
+        nf
+        * nf
+        * (
+            (
+                8.0
+                * (
+                    -12.0
+                    - 16.0 * N
+                    + 37.0 * N.powu(2)
+                    + 41.0 * N.powu(3)
+                    + 17.0 * N.powu(4)
+                    + 5.0 * N.powu(5)
+                )
+            )
+            / (9.0 * N.powu(2) * (1.0 + N).powu(2) * (2.0 + N).powu(2))
+            - (8.0 * S1 * (2.0 + N + N.powu(2))) / (3.0 * N * (1.0 + N) * (2.0 + N))
+        );
+
+    (1.0 / (2.0 * nf)) * (qg1 + qg2 + qg3)
+}
+
+/// Compute the |NLO| gluon-quark anomalous dimension.
+pub(super) fn gamma_gq(c: &mut Cache, nf: u8) -> Complex<f64> {
+    let N = c.n();
+    let S1 = c.get(K::S1);
+    let S2 = c.get(K::S2);
+    let Sm2 = c.get(K::Sm2e);
+
+    #[rustfmt::skip]
+    let gq1 =
+        CF
+        * CF
+        * (
+            (
+                2.0
+                * (
+                    -4.0
+                    - 4.0 * N
+                    + 41.0 * N.powu(2)
+                    + 83.0 * N.powu(3)
+                    + 41.0 * N.powu(4)
+                    - 11.0 * N.powu(5)
+                    - 10.0 * N.powu(6)
+                    - 8.0 * N.powu(7)
+                    - 16.0 * ZETA2 * N.powu(2)
+                    - 24.0 * ZETA2 * N.powu(3)
+                    + 16.0 * ZETA2 * N.powu(5)
+                    + 16.0 * ZETA2 * N.powu(6)
+                    + 8.0 * ZETA2 * N.powu(7)
+                )
+            )
+            / ((-1.0 + N).powu(2) * N.powu(3) * (1.0 + N).powu(3))
+            + (
+                8.0
+                * (4.0 - 2.0 * N - 16.0 * N.powu(2) - N.powu(3) - 2.0 * N.powu(4) + N.powu(5))
+                * S1
+            )
+            / ((-1.0 + N).powu(2) * N.powu(2) * (1.0 + N).powu(2))
+            - (4.0 * (2.0 + N + N.powu(2)) * S1.powu(2)) / ((-1.0 + N) * N * (1.0 + N))
+            + (12.0 * (2.0 + N + N.powu(2)) * S2) / ((-1.0 + N) * N * (1.0 + N))
+        );
+
+    #[rustfmt::skip]
+    let gq2 =
+        CF
+        * CA
+        * (
+            -(
+                4.0
+                * (
+                    16.0
+                    - 144.0 * N.powu(2)
+                    - 156.0 * N.powu(3)
+                    - 101.0 * N.powu(4)
+                    - 77.0 * N.powu(5)
+                    - 75.0 * N.powu(6)
+                    - 44.0 * N.powu(7)
+                    - N.powu(8)
+                    + 5.0 * N.powu(9)
+                    + N.powu(10)
+                    + 16.0 * N
+                    + 32.0 * N.powu(2)
+                    - 20.0 * N.powu(3)
+                    - 44.0 * N.powu(4)
+                    - 26.0 * N.powu(5)
+                    + 14.0 * N.powu(6)
+                    + 22.0 * N.powu(7)
+                    + 6.0 * N.powu(8)
+                )
+            )
+            / ((-1.0 + N).powu(3) * N.powu(3) * (1.0 + N).powu(3) * (2.0 + N).powu(2))
+            + (8.0 * (2.0 + N + N.powu(2)) * Sm2) / ((-1.0 + N) * N * (1.0 + N))
+            - (8.0 * (2.0 - 2.0 * N - 9.0 * N.powu(2) + N.powu(3) - N.powu(4) + N.powu(5)) * S1)
+            / ((-1.0 + N).powu(2) * N.powu(2) * (1.0 + N).powu(2))
+            + (4.0 * (2.0 + N + N.powu(2)) * S1.powu(2)) / ((-1.0 + N) * N * (1.0 + N))
+            - (20.0 * (2.0 + N + N.powu(2)) * S2) / ((-1.0 + N) * N * (1.0 + N))
+        );
+
+    (2.0 * (nf as f64)) * (gq1 + gq2)
+}
+
+/// Compute the |NLO| gluon-gluon anomalous dimension.
+pub(super) fn gamma_gg(c: &mut Cache, nf: u8) -> Complex<f64> {
+    let N = c.n();
+    let S1 = c.get(K::S1);
+    let S2 = c.get(K::S2);
+    let S3 = c.get(K::S3);
+    let Sm2 = c.get(K::Sm2e);
+    let Sm3 = c.get(K::Sm3e);
+    let Sm21 = c.get(K::Sm21e);
+    let nf = nf as f64;
+
+    #[rustfmt::skip]
+    let gg1 =
+        nf
+        * CF
+        * (
+            (
+                2.0
+                * (
+                    -16.0
+                    + 8.0 * N
+                    + 108.0 * N.powu(2)
+                    + 162.0 * N.powu(3)
+                    + 106.0 * N.powu(4)
+                    + 11.0 * N.powu(5)
+                    - 5.0 * N.powu(6)
+                    - 2.0 * N.powu(7)
+                    + 6.0 * N.powu(8)
+                    + 5.0 * N.powu(9)
+                    + N.powu(10)
+                )
+            )
+            / ((-1.0 + N).powu(2) * N.powu(3) * (1.0 + N).powu(3) * (2.0 + N).powu(2))
+        );
+
+    #[rustfmt::skip]
+    let gg2 =
+        CA
+        * CA
+        * (
+            (
+                2.0
+                * (
+                    -576.0
+                    + 240.0 * N
+                    + 3824.0 * N.powu(2)
+                    + 1240.0 * N.powu(3)
+                    + 1928.0 * N.powu(4)
+                    + 8303.0 * N.powu(5)
+                    + 10651.0 * N.powu(6)
+                    + 6614.0 * N.powu(7)
+                    + 1238.0 * N.powu(8)
+                    - 1133.0 * N.powu(9)
+                    - 889.0 * N.powu(10)
+                    - 288.0 * N.powu(11)
+                    - 48.0 * N.powu(12)
+                    + 1152.0 * ZETA2 * N.powu(2)
+                    + 1248.0 * ZETA2 * N.powu(3)
+                    - 1296.0 * ZETA2 * N.powu(4)
+                    - 792.0 * ZETA2 * N.powu(5)
+                    + 876.0 * ZETA2 * N.powu(6)
+                    - 1368.0 * ZETA2 * N.powu(7)
+                    - 2340.0 * ZETA2 * N.powu(8)
+                    + 120.0 * ZETA2 * N.powu(9)
+                    + 1476.0 * ZETA2 * N.powu(10)
+                    + 792.0 * ZETA2 * N.powu(11)
+                    + 132.0 * ZETA2 * N.powu(12)
+                    - 576.0 * N
+                    - 1440.0 * N.powu(2)
+                    + 216.0 * N.powu(3)
+                    + 1800.0 * N.powu(4)
+                    + 1800.0 * N.powu(5)
+                    - 72.0 * N.powu(6)
+                    - 1008.0 * N.powu(7)
+                    - 576.0 * N.powu(8)
+                    - 144.0 * N.powu(9)
+                )
+            )
+            / (9.0 * (-1.0 + N).powu(3) * N.powu(3) * (1.0 + N).powu(3) * (2.0 + N).powu(3))
+            - (8.0 * Sm3)
+            + Sm2
+            * (
+                (32.0 * (1.0 + N + N.powu(2))) / ((-1.0 + N) * N * (1.0 + N) * (2.0 + N))
+                - 16.0 * S1
+            )
+            - (8.0 * S2 * (12.0 - 10.0 * N + N.powu(2) + 22.0 * N.powu(3) + 11.0 * N.powu(4)))
+            / (3.0 * (-1.0 + N) * N * (1.0 + N) * (2.0 + N))
+            + S1
+            * (
+                -(
+                    4.0
+                    * (
+                        -144.0
+                        - 144.0 * N
+                        + 236.0 * N.powu(2)
+                        + 308.0 * N.powu(3)
+                        + 829.0 * N.powu(4)
+                        + 680.0 * N.powu(5)
+                        - 134.0 * N.powu(6)
+                        - 268.0 * N.powu(7)
+                        - 67.0 * N.powu(8)
+                        + 288.0 * ZETA2 * N.powu(2)
+                        + 288.0 * ZETA2 * N.powu(3)
+                        - 504.0 * ZETA2 * N.powu(4)
+                        - 576.0 * ZETA2 * N.powu(5)
+                        + 144.0 * ZETA2 * N.powu(6)
+                        + 288.0 * ZETA2 * N.powu(7)
+                        + 72.0 * ZETA2 * N.powu(8)
+                    )
+                )
+                / (9.0 * (-1.0 + N).powu(2) * N.powu(2) * (1.0 + N).powu(2) * (2.0 + N).powu(2))
+                + 16.0 * S2
+            )
+            - (8.0 * S3)
+            + (16.0 * Sm21)
+        );
+
+    #[rustfmt::skip]
+    let gg3 =
+        nf
+        * CA
+        * (
+            -(
+                8.0
+                * (
+                    -12.0
+                    + 26.0 * N
+                    + 132.0 * N.powu(2)
+                    + 85.0 * N.powu(3)
+                    + 34.0 * N.powu(4)
+                    - 9.0 * N.powu(5)
+                    - 25.0 * N.powu(6)
+                    - 12.0 * N.powu(7)
+                    - 3.0 * N.powu(8)
+                    + 24.0 * ZETA2 * N.powu(2)
+                    + 24.0 * ZETA2 * N.powu(3)
+                    - 42.0 * ZETA2 * N.powu(4)
+                    - 48.0 * ZETA2 * N.powu(5)
+                    + 12.0 * ZETA2 * N.powu(6)
+                    + 24.0 * ZETA2 * N.powu(7)
+                    + 6.0 * ZETA2 * N.powu(8)
+                )
+            )
+            / (9.0 * (-1.0 + N).powu(2) * N.powu(2) * (1.0 + N).powu(2) * (2.0 + N).powu(2))
+            - (S1 * (40.0 / 9.0))
+            + (S2 * (16.0 / 3.0))
+        );
+
+    gg1 + gg2 + gg3
+}
+
+/// Compute the |NLO| singlet anomalous dimension matrix.
+pub(super) fn gamma_singlet(c: &mut Cache, nf: u8) -> [[Complex<f64>; 2]; 2] {
+    let gamma_qq = gamma_nsp(c, nf) + gamma_qqs(c, nf);
+    [
+        [gamma_qq, gamma_gq(c, nf)],
+        [gamma_qg(c, nf), gamma_gg(c, nf)],
+    ]
+}
