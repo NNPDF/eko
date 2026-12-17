@@ -20,6 +20,7 @@ mod as3;
 ///
 /// - $a_s^1$ [\[Moch:2004pa\]][crate::bib::Moch2004pa]
 /// - $a_s^2$ [\[Moch:2004pa\]][crate::bib::Moch2004pa]
+/// - $a_s^3$ [\[Moch:2004pa\]][crate::bib::Moch2004pa] [\[Moch:2015usa\]][crate::bib::Moch2015usa]
 ///
 /// # Panics
 ///
@@ -70,6 +71,7 @@ pub fn gamma_ns_qcd(
 ///
 /// - $a_s^1$ [\[Gluck:1995yr\]][crate::bib::Gluck1995yr]
 /// - $a_s^2$ [\[Gluck:1995yr\]][crate::bib::Gluck1995yr] [\[Moch:2004pa\]][crate::bib::Moch2004pa]
+/// - $a_s^3$ [\[Moch:2014sna\]][crate::bib::Moch2014sna] [\[Moch:2004pa\]][crate::bib::Moch2004pa]
 ///
 /// # Panics
 ///

@@ -8,16 +8,22 @@ use crate::constants::ZETA2;
 use crate::harmonics::cache::{Cache, K};
 
 /// Compute the singlet-like non-singlet anomalous dimension.
+///
+/// Implements Eq. (3.8) of [\[Moch:2004pa\]][crate::bib::Moch2004pa].
 pub(super) fn gamma_nsp(c: &mut Cache, nf: u8) -> Complex<f64> {
     unpol_nsm(c, nf)
 }
 
 /// Compute the valence-like non-singlet anomalous dimension.
+///
+/// Implements Eq. (3.7) of [\[Moch:2004pa\]][crate::bib::Moch2004pa].
 pub(super) fn gamma_nsm(c: &mut Cache, nf: u8) -> Complex<f64> {
     unpol_nsp(c, nf)
 }
 
 /// Compute the parametrized |NNLO| gluon-gluon polarized anomalous dimension.
+///
+/// Implements Eq. (4.12) of [\[Moch:2014sna\]][crate::bib::Moch2014sna].
 pub(super) fn gamma_gg(c: &mut Cache, nf: u8) -> Complex<f64> {
     let N = c.n();
     let S1 = c.get(K::S1);
@@ -82,6 +88,8 @@ pub(super) fn gamma_gg(c: &mut Cache, nf: u8) -> Complex<f64> {
 }
 
 /// Compute the parametrized |NNLO| quark-gluon polarized anomalous dimension.
+///
+/// Implements Eq. (4.10) of [\[Moch:2014sna\]][crate::bib::Moch2014sna].
 pub(super) fn gamma_qg(c: &mut Cache, nf: u8) -> Complex<f64> {
     let N = c.n();
     let S1 = c.get(K::S1);
@@ -134,6 +142,8 @@ pub(super) fn gamma_qg(c: &mut Cache, nf: u8) -> Complex<f64> {
 }
 
 /// Compute the parametrized |NNLO| gluon-quark polarized anomalous dimension.
+///
+/// Implements Eq. (4.11) of [\[Moch:2014sna\]][crate::bib::Moch2014sna].
 pub(super) fn gamma_gq(c: &mut Cache, nf: u8) -> Complex<f64> {
     let N = c.n();
     let S1 = c.get(K::S1);
@@ -200,6 +210,8 @@ pub(super) fn gamma_gq(c: &mut Cache, nf: u8) -> Complex<f64> {
 }
 
 /// Compute the parametrized |NNLO| pure-singlet quark-quark polarized anomalous dimension.
+///
+/// Implements Eq. (4.9) of [\[Moch:2014sna\]][crate::bib::Moch2014sna].
 pub(super) fn gamma_ps(c: &mut Cache, nf: u8) -> Complex<f64> {
     let N = c.n();
     let S1 = c.get(K::S1);
@@ -277,6 +289,8 @@ pub(super) fn gamma_ps(c: &mut Cache, nf: u8) -> Complex<f64> {
 }
 
 /// Compute the |NNLO| sea-like polarized non-singlet anomalous dimension.
+///
+/// Implements Eq. (24) of [\[Moch:2015usa\]][crate::bib::Moch2015usa].
 pub(super) fn gamma_nss(c: &mut Cache, nf: u8) -> Complex<f64> {
     let N = c.n();
     let S1 = c.get(K::S1);
@@ -316,6 +330,8 @@ pub(super) fn gamma_nss(c: &mut Cache, nf: u8) -> Complex<f64> {
 }
 
 /// Compute the |NNLO| valence polarized non-singlet anomalous dimension.
+///
+/// Implements Eq. (23) of [\[Moch:2015usa\]][crate::bib::Moch2015usa].
 pub(super) fn gamma_nsv(c: &mut Cache, nf: u8) -> Complex<f64> {
     gamma_nsm(c, nf) + gamma_nss(c, nf)
 }
