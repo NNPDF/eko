@@ -2,7 +2,7 @@
 //! operator matrix elements of the [EKO](https://github.com/NNPDF/eko) framework.
 //!
 //! This crate re-exposes those quantities through a `#[no_mangle]` C ABI, so they can be
-//! called from C, C++, or any other language with a C FFI. See the main
+//! called from C, C++, Fortran, or any other language with a C FFI. See the main
 //! [EKO documentation](https://eko.readthedocs.io/en/latest/) for the physics behind the
 //! computed quantities, and [`ekore`] for the underlying Rust API.
 //!
@@ -62,6 +62,88 @@
 //! It should print the compiler/linker flags needed to build against the C API. If there's no
 //! output or an error, double-check that `PKG_CONFIG_PATH` is set and points to a directory
 //! containing `ekore_capi.pc`.
+//!
+//! The C++17 header `ekore_cppapi.hpp` and the Fortran 2008 module source
+//! `ekore_fapi.f90` are installed alongside `ekore_capi.h`. Both wrappers
+//! use the C function names and allocate the result using the corresponding
+//! `_result_len` function. Reuse a cache for calculations at the same complex
+//! Mellin moment. Each parallel worker needs its own cache.
+//!
+//! ## C++
+//!
+//! Save this example as `example.cpp`. It prints the second-order quark-gluon
+//! entry at four active flavors. The move-only cache releases its Rust
+//! allocation when it goes out of scope.
+//!
+//! ```cpp
+//! #include <ekore_cppapi.hpp>
+//! #include <iostream>
+//!
+//! int main() {
+//!     namespace api = ekore::capi;
+//!     api::Cache cache({2.3, 1.7});
+//!     auto tower = api::ad_us_gamma_singlet_qcd(2, cache, 4);
+//!     api::MatrixView gamma(tower, 2);
+//!     std::cout << gamma(1, 0, 1) << '\n';
+//! }
+//! ```
+//!
+//! ```sh
+//! c++ -std=c++17 example.cpp $(pkg-config --cflags --libs ekore_capi) -o example
+//! ```
+//!
+//! `MatrixView` borrows the result vector and uses zero-based indices
+//! `(order index, outgoing flavor, incoming flavor)`. Invalid orders, flavors,
+//! modes or a moved-from cache cause `std::invalid_argument`.
+//!
+//! ## Fortran
+//!
+//! Save the equivalent program as `example.f90`. Compile the module source
+//! first so the compiler generates its own `.mod` file.
+//!
+//! ```fortran
+//! program example
+//!   use, intrinsic :: iso_c_binding
+//!   use ekore_capi
+//!   implicit none
+//!   type(ekore_cache_t) :: cache
+//!   complex(c_double_complex), allocatable :: tower(:)
+//!   integer :: stat
+//!
+//!   cache = ekore_cache_new(2.3_c_double, 1.7_c_double)
+//!   call ad_us_gamma_singlet_qcd(2, cache, 4, tower, stat)
+//!   call ekore_cache_delete(cache)
+//!   if (stat /= ekore_ok) error stop "singlet calculation failed"
+//!   print *, tower(6)
+//! end program
+//! ```
+//!
+//! ```sh
+//! include=$(pkg-config --variable=includedir ekore_capi)
+//! gfortran -std=f2008 "$include/ekore_capi/ekore_fapi.f90" example.f90 \
+//!     $(pkg-config --libs ekore_capi) -o example
+//! ```
+//!
+//! Each call replaces the allocatable result. On failure it is unallocated and
+//! `stat` is `ekore_bad_argument`, `ekore_empty_cache` or `ekore_no_memory`.
+//! Delete each cache before leaving scope. Ordinary assignment creates an
+//! independent cache. Avoid intrinsic copies such as `allocate(source=cache)`
+//! or copying a containing derived type, which duplicate the raw pointer.
+//!
+//! ## Orders and indexing
+//!
+//! Both wrappers return flat row-major arrays. For matrix width `d`, the
+//! zero-based offset is `(plane * d + outgoing) * d + incoming`. Add one for
+//! the Fortran index. Pure QCD and matching start at `plane = power - 1`.
+//! Mixed towers include zero powers and use
+//! `plane = qcd_power * (order_qed + 1) + qed_power`.
+//!
+//! QCD non-singlets use [`PID_NSP`], [`PID_NSM`] or [`PID_NSV`]. Mixed
+//! non-singlets require [`PID_NSP_U`], [`PID_NSP_D`], [`PID_NSM_U`] or
+//! [`PID_NSM_D`]. The unpolarized N3LO singlet fits cover three through five
+//! active flavors. The optional final N3LO variation array defaults to zero
+//! (central values). Use three entries for non-singlet or valence, four for
+//! QCD singlet and seven for mixed singlet.
 //!
 //! # Naming convention
 //!

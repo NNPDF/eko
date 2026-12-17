@@ -30,5 +30,11 @@ num.workspace = true
 subdirectory = "ekore_capi"
 name = "ekore_capi"
 
+[package.metadata.capi.install.include]
+asset = [
+  { from = "ekore_cppapi.hpp" },
+  { from = "ekore_fapi.f90" },
+]
+
 [package.metadata.capi.library]
 name = "ekore_capi"

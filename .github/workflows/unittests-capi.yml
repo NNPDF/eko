@@ -1,6 +1,13 @@
+---
 name: C-API unit tests
 
-on: push
+'on':
+  push:
+  pull_request:
+    paths:
+      - 'crates/ekore_capi/**'
+      - '.github/workflows/unittests-capi.yml'
+  workflow_dispatch:
 
 jobs:
   test-capi:
@@ -23,7 +30,12 @@ jobs:
         uses: taiki-e/install-action@v2
         with:
           tool: cargo-c
-      - name: Run C-API tests
+      - name: Install Fortran and Valgrind
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gfortran valgrind
+      - name: Run C, C++ and Fortran tests
         run: |
           poe build-capi
-          poe ctest
+          poe ctest ${{ runner.os == 'Linux' && '--valgrind' || '' }}
