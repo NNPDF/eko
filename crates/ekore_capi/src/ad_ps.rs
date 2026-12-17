@@ -7,14 +7,14 @@ use ekore::harmonics::cache::Cache;
 /// Required length of `result` for [`ad_ps_gamma_ns_qcd`] at the given `order_qcd`.
 ///
 /// # Parameters
-/// * `order_qcd`: The QCD coupling power (must be < 3).
+/// * `order_qcd`: The QCD coupling power (must be < 4).
 ///
 /// # Returns
 /// * Returns the required buffer size (number of `ComplexF64` elements).
 /// * Returns `0` if `order_qcd` is out of the supported range.
 #[unsafe(no_mangle)]
 pub extern "C" fn ad_ps_gamma_ns_qcd_result_len(order_qcd: usize) -> usize {
-    result_len_body!(order_qcd >= 3, order_qcd)
+    result_len_body!(order_qcd >= 4, order_qcd)
 }
 
 /// Compute the tower of non-singlet anomalous dimensions.
@@ -24,7 +24,7 @@ pub extern "C" fn ad_ps_gamma_ns_qcd_result_len(order_qcd: usize) -> usize {
 /// * `result` must be a valid, non-null pointer to a contiguous, properly aligned buffer of `ComplexF64`.
 ///
 /// # Parameters
-/// * `order_qcd`: The QCD coupling power (supported range: < 3).
+/// * `order_qcd`: The QCD coupling power (supported range: < 4).
 /// * `mode`: The specific non-singlet sector.
 /// * `cache`: Pointer to the harmonic cache.
 /// * `nf`: Number of active flavors.
@@ -43,7 +43,7 @@ pub unsafe extern "C" fn ad_ps_gamma_ns_qcd(
         cache,
         nf,
         result,
-        order_qcd >= 3,
+        order_qcd >= 4,
         spacelike::gamma_ns_qcd
     )
 }
@@ -51,14 +51,14 @@ pub unsafe extern "C" fn ad_ps_gamma_ns_qcd(
 /// Required length of `result` for [`ad_ps_gamma_singlet_qcd`] at the given `order_qcd`.
 ///
 /// # Parameters
-/// * `order_qcd`: The QCD coupling power (must be < 3).
+/// * `order_qcd`: The QCD coupling power (must be < 4).
 ///
 /// # Returns
 /// * Returns the required buffer size (number of `ComplexF64` elements).
 /// * Returns `0` if `order_qcd` is out of the supported range.
 #[unsafe(no_mangle)]
 pub extern "C" fn ad_ps_gamma_singlet_qcd_result_len(order_qcd: usize) -> usize {
-    result_len_body!(order_qcd >= 3, order_qcd * 4)
+    result_len_body!(order_qcd >= 4, order_qcd * 4)
 }
 
 /// Compute the tower of singlet anomalous dimension matrices.
@@ -68,7 +68,7 @@ pub extern "C" fn ad_ps_gamma_singlet_qcd_result_len(order_qcd: usize) -> usize 
 /// * `result` must be a valid, non-null pointer to a contiguous, properly aligned buffer of `ComplexF64`.
 ///
 /// # Parameters
-/// * `order_qcd`: The QCD coupling power (supported range: < 3).
+/// * `order_qcd`: The QCD coupling power (supported range: < 4).
 /// * `cache`: Pointer to the harmonic cache.
 /// * `nf`: Number of active flavors.
 /// * `result`: Pointer to the output buffer.
@@ -84,7 +84,7 @@ pub unsafe extern "C" fn ad_ps_gamma_singlet_qcd(
         cache,
         nf,
         result,
-        order_qcd >= 3,
+        order_qcd >= 4,
         spacelike::gamma_singlet_qcd
     )
 }

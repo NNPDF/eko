@@ -11,7 +11,7 @@ use crate::cache::Cache;
 /// Compute the tower of non-singlet |QCD| anomalous dimensions.
 ///
 /// # Parameters
-/// * `order_qcd`: The QCD coupling power (supported range: < 3).
+/// * `order_qcd`: The QCD coupling power (supported range: < 4).
 /// * `mode`: The specific non-singlet sector.
 /// * `cache`: Harmonic sums cache.
 /// * `nf`: Number of active flavors.
@@ -33,7 +33,7 @@ pub fn gamma_ns_qcd<'py>(
         mode,
         cache,
         nf,
-        order_qcd >= 3,
+        order_qcd >= 4,
         spacelike::gamma_ns_qcd
     )
 }
@@ -41,7 +41,7 @@ pub fn gamma_ns_qcd<'py>(
 /// Compute the tower of singlet |QCD| anomalous dimension matrices.
 ///
 /// # Parameters
-/// * `order_qcd`: The QCD coupling power (supported range: < 3).
+/// * `order_qcd`: The QCD coupling power (supported range: < 4).
 /// * `cache`: Harmonic sums cache.
 /// * `nf`: Number of active flavors.
 ///
@@ -60,7 +60,7 @@ pub fn gamma_singlet_qcd<'py>(
         order_qcd,
         cache,
         nf,
-        order_qcd >= 3,
+        order_qcd >= 4,
         spacelike::gamma_singlet_qcd,
         2
     )
