@@ -2,21 +2,18 @@
 
 use num::complex::Complex;
 
-use super::super::super::unpolarized::spacelike::as1::gamma_ns as unpol;
 use crate::constants::{CA, CF, TR};
 use crate::harmonics::cache::{Cache, K};
 
 /// Compute the non-singlet anomalous dimension.
 ///
 /// Identical to the unpolarized counterpart.
-pub(super) fn gamma_ns(c: &mut Cache, nf: u8) -> Complex<f64> {
-    unpol(c, nf)
-}
+pub(crate) use crate::anomalous_dimensions::unpolarized::spacelike::as1::gamma_ns;
 
 /// Compute the quark-gluon anomalous dimension.
 ///
 /// Implements Eq. (A.1) of [\[Gluck:1995yr\]][crate::bib::Gluck1995yr].
-pub(super) fn gamma_qg(c: &mut Cache, nf: u8) -> Complex<f64> {
+pub(crate) fn gamma_qg(c: &mut Cache, nf: u8) -> Complex<f64> {
     let N = c.n();
     let gamma = -(N - 1.) / N / (N + 1.);
     2.0 * TR * 2.0 * (nf as f64) * gamma
@@ -25,7 +22,7 @@ pub(super) fn gamma_qg(c: &mut Cache, nf: u8) -> Complex<f64> {
 /// Compute the gluon-quark anomalous dimension.
 ///
 /// Implements Eq. (A.1) of [\[Gluck:1995yr\]][crate::bib::Gluck1995yr].
-pub(super) fn gamma_gq(c: &mut Cache, _nf: u8) -> Complex<f64> {
+pub(crate) fn gamma_gq(c: &mut Cache, _nf: u8) -> Complex<f64> {
     let N = c.n();
     let gamma = -(N + 2.) / N / (N + 1.);
     2.0 * CF * gamma

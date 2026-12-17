@@ -18,7 +18,7 @@ pub(super) fn gamma_nsp(c: &mut Cache, nf: u8) -> Complex<f64> {
 /// Compute the pure-singlet quark-quark anomalous dimension.
 ///
 /// Implements Eq. (A.3) of [\[Gluck:1995yr\]][crate::bib::Gluck1995yr].
-pub(super) fn gamma_ps(c: &mut Cache, nf: u8) -> Complex<f64> {
+pub(crate) fn gamma_ps(c: &mut Cache, nf: u8) -> Complex<f64> {
     let n = c.n();
     let gqqps1_nfcf = (2. * (n + 2.) * (1. + 2. * n + n.powu(3))) / ((1. + n).powu(3) * n.powu(3));
     4.0 * TR * (nf as f64) * CF * gqqps1_nfcf
@@ -27,7 +27,7 @@ pub(super) fn gamma_ps(c: &mut Cache, nf: u8) -> Complex<f64> {
 /// Compute the quark-gluon singlet anomalous dimension.
 ///
 /// Implements Eq. (A.4) of [\[Gluck:1995yr\]][crate::bib::Gluck1995yr].
-pub(super) fn gamma_qg(c: &mut Cache, nf: u8) -> Complex<f64> {
+pub(crate) fn gamma_qg(c: &mut Cache, nf: u8) -> Complex<f64> {
     let n = c.n();
     let S1 = c.get(K::S1);
     let S2 = c.get(K::S2);
@@ -105,6 +105,13 @@ pub(super) fn gamma_gg(c: &mut Cache, nf: u8) -> Complex<f64> {
         - (144. + 258. * n + 7. * n.powu(2) + 698. * n.powu(3) + 469. * n.powu(4) + 144. * n.powu(5) + 48. * n.powu(6))
         / (9. * n.powu(3) * (1. + n).powu(3))
     ) * 0.5;
+    4. * CA * CA * ggg1_caca + f64::from(nf) * gamma_gg_nf(c)
+}
+
+/// Coefficient multiplying $n_f$ in [`gamma_gg`], also used for two-loop gluon matching.
+pub(crate) fn gamma_gg_nf(c: &mut Cache) -> Complex<f64> {
+    let n = c.n();
+    let S1 = c.get(K::S1);
     #[rustfmt::skip]
     let ggg1_canf = (
         -5. * S1 / 9.
@@ -114,7 +121,7 @@ pub(super) fn gamma_gg(c: &mut Cache, nf: u8) -> Complex<f64> {
     let ggg1_cfnf = (4. + 2. * n - 8. * n.powu(2) + n.powu(3) + 5. * n.powu(4) + 3. * n.powu(5) + n.powu(6)) / (
         n.powu(3) * (1. + n).powu(3)
     );
-    4. * (CA * CA * ggg1_caca + TR * (nf as f64) * (CA * ggg1_canf + CF * ggg1_cfnf))
+    4. * TR * (CA * ggg1_canf + CF * ggg1_cfnf)
 }
 
 /// Compute the singlet anomalous dimension matrix.
