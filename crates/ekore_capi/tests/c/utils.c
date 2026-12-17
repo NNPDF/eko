@@ -5,7 +5,7 @@
 int check(const char *test, const char *label,
           double got_re, double got_im,
           double exp_re, double exp_im,
-          double atol, double rtol)
+          double rtol, double atol)
 {
     // This is effectively spanning a diamond-like shape around got_re + I*got_im
     double diff = fabs(got_re - exp_re) + fabs(got_im - exp_im);

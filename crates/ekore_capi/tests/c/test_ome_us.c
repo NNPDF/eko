@@ -35,10 +35,10 @@ static int test_a_non_singlet(void)
 
     /* LO */
     for (int k = 0; k < 4; k++)
-        fail |= check("a_non_singlet", "LO", a[k].re, a[k].im, 0., 0., 1e-14, 0.);
+        fail |= check("a_non_singlet", "LO", a[k].re, a[k].im, 0., 0., 0., 1e-14);
     /* NNLO */
     for (int k = 4; k < 8; k++)
-        fail |= check("a_non_singlet", "NNLO", a[k].re, a[k].im, 0., 0., 1e-14, 0.);
+        fail |= check("a_non_singlet", "NNLO", a[k].re, a[k].im, 0., 0., 0., 1e-14);
 
     cache_delete(c);
     if (!fail) printf("PASS test_a_non_singlet\n");
@@ -59,15 +59,15 @@ static int test_a_singlet(void)
 
     /* LO */
     fail |= check("a_singlet", "LO col2 sum",
-                  a[2].re + a[5].re + a[8].re, a[2].im + a[5].im + a[8].im, 0., 0., 1e-10, 0.);
+                  a[2].re + a[5].re + a[8].re, a[2].im + a[5].im + a[8].im, 0., 0., 0., 1e-10);
     fail |= check("a_singlet", "LO col0 sum",
-                  a[0].re + a[3].re + a[6].re, a[0].im + a[3].im + a[6].im, 0., 0., 1e-12, 0.);
+                  a[0].re + a[3].re + a[6].re, a[0].im + a[3].im + a[6].im, 0., 0., 0., 1e-12);
 
     /* NNLO */
     fail |= check("a_singlet", "NNLO col0 sum",
-                  a[9].re + a[12].re + a[15].re, a[9].im + a[12].im + a[15].im, 0., 0., 2e-6, 0.);
+                  a[9].re + a[12].re + a[15].re, a[9].im + a[12].im + a[15].im, 0., 0., 0., 2e-6);
     fail |= check("a_singlet", "NNLO col1 sum",
-                  a[10].re + a[13].re + a[16].re, a[10].im + a[13].im + a[16].im, 0., 0., 1e-11, 0.);
+                  a[10].re + a[13].re + a[16].re, a[10].im + a[13].im + a[16].im, 0., 0., 0., 1e-11);
 
     cache_delete(c);
     if (!fail) printf("PASS test_a_singlet\n");

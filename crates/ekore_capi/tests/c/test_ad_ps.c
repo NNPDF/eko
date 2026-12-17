@@ -34,13 +34,13 @@ static int test_gamma_ns_qcd(void)
     ComplexF64 r2[len2], r3[len3];
 
     ad_ps_gamma_ns_qcd(2, PID_NSP, c, nf, r2);
-    fail |= check("gamma_ns_qcd", "LO [0]", r2[0].re, r2[0].im, 0., 0., 1e-14, 0.);
+    fail |= check("gamma_ns_qcd", "LO [0]", r2[0].re, r2[0].im, 0., 0., 0., 1e-14);
     for (size_t i = 0; i < len2; i++)
-        fail |= check("gamma_ns_qcd", "NLO", r2[i].re, r2[i].im, 0., 0., 2e-6, 0.);
+        fail |= check("gamma_ns_qcd", "NLO", r2[i].re, r2[i].im, 0., 0., 0., 2e-6);
 
     ad_ps_gamma_ns_qcd(3, PID_NSP, c, nf, r3);
     for (size_t i = 0; i < len3; i++)
-        fail |= check("gamma_ns_qcd", "NNLO NSP", r3[i].re, r3[i].im, 0., 0., 2e-4, 0.);
+        fail |= check("gamma_ns_qcd", "NNLO NSP", r3[i].re, r3[i].im, 0., 0., 0., 2e-4);
 
     ad_ps_gamma_ns_qcd(3, PID_NSV, c, nf, r3);
     int any_nonzero = 0;
@@ -76,24 +76,24 @@ static int test_gamma_singlet_qcd(void)
     fail |= check("gamma_singlet_qcd", "LO qq+gq",
                   g[0 * 4 + 0 * 2 + 0].re + g[0 * 4 + 1 * 2 + 0].re,
                   g[0 * 4 + 0 * 2 + 0].im + g[0 * 4 + 1 * 2 + 0].im,
-                  4. * CF / 3., 0., 1e-12, 0.);
+                  4. * CF / 3., 0., 0., 1e-12);
     fail |= check("gamma_singlet_qcd", "LO qg+gg",
                   g[0 * 4 + 0 * 2 + 1].re + g[0 * 4 + 1 * 2 + 1].re,
                   g[0 * 4 + 0 * 2 + 1].im + g[0 * 4 + 1 * 2 + 1].im,
-                  3. + (double)nf / 3., 0., 1e-12, 0.);
+                  3. + (double)nf / 3., 0., 0., 1e-12);
 
     /* NLO */
     double expected_nlo = 4. * (double)nf *
         (0.574074074 * CF - 2. * CA * (-7. / 18. + 1. / 6. * (5. - PI * PI / 3.))) * TR;
     fail |= check("gamma_singlet_qcd", "NLO",
                   -g[1 * 4 + 0 * 2 + 1].re, -g[1 * 4 + 0 * 2 + 1].im,
-                  expected_nlo, 0., 1e-9, 0.);
+                  expected_nlo, 0., 0., 1e-9);
 
     /* NNLO */
     fail |= check("gamma_singlet_qcd", "NNLO qg+gg",
                   g[2 * 4 + 0 * 2 + 1].re + g[2 * 4 + 1 * 2 + 1].re,
                   g[2 * 4 + 0 * 2 + 1].im + g[2 * 4 + 1 * 2 + 1].im,
-                  9.26335, 0., 0., 7e-4);
+                  9.26335, 0., 7e-4, 0.);
 
     cache_delete(c);
     if (!fail) printf("PASS test_gamma_singlet_qcd\n");
