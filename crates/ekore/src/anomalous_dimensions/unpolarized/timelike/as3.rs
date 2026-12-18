@@ -501,3 +501,204 @@ pub(super) fn gamma_singlet(c: &mut Cache, nf: u8) -> [[Complex<f64>; 2]; 2] {
         [gamma_qg(c, nf), gamma_gg(c, nf)],
     ]
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::constants::{CA, CF, ZETA4, ZETA5};
+    use crate::harmonics::cache::Cache;
+    use crate::{assert_approx_eq_cmplx, assert_approx_eq_cmplx_2d, cmplx};
+    use num::complex::Complex;
+
+    const NF: u8 = 5;
+
+    /// Implements 1905.01310 Eq. (A8).
+    fn n3(nf: u8) -> [[Complex<f64>; 2]; 2] {
+        let nf = nf as f64;
+        let z2 = ZETA2;
+        let z3 = ZETA3;
+        let z4 = ZETA4;
+        let z5 = ZETA5;
+
+        let gTqq2 = (112.0 * z5 + 48.0 * z2 * z3 - 2083.0 / 3.0 * z4 + 16153.0 / 18.0 * z3
+            - 13105.0 / 72.0 * z2
+            - 3049531.0 / 31104.0)
+            * CF
+            * CA.powi(2)
+            + (-432.0 * z5 - 208.0 * z2 * z3 + 8252.0 / 3.0 * z4
+                - 19424.0 / 9.0 * z3
+                - 16709.0 / 27.0 * z2
+                + 20329835.0 / 15552.0)
+                * CF.powi(2)
+                * CA
+            + (416.0 * z5 + 224.0 * z2 * z3 - 6172.0 / 3.0 * z4
+                + 10942.0 / 9.0 * z3
+                + 11797.0 / 18.0 * z2
+                - 17471825.0 / 15552.0)
+                * CF.powi(3)
+            + (146971.0 / 2700.0 * z2 - 5803.0 / 45.0 * z3 + 68.0 / 3.0 * z4
+                - 25234031.0 / 1944000.0)
+                * CA
+                * CF
+                * nf
+            + (-9767.0 / 225.0 * z2 + 8176.0 / 45.0 * z3 - 136.0 / 3.0 * z4 - 4100189.0 / 64800.0)
+                * CF.powi(2)
+                * nf
+            - 105799.0 / 162000.0 * CF * nf.powi(2);
+
+        let gTgq2 = (-17093053.0 / 777600.0 - 50593.0 / 600.0 * z2 - 2791.0 / 90.0 * z3
+            + 196.0 / 3.0 * z4)
+            * CF
+            * CA.powi(2)
+            + (63294389.0 / 388800.0 + 123773.0 / 900.0 * z2 - 3029.0 / 9.0 * z3
+                + 511.0 / 3.0 * z4)
+                * CF.powi(2)
+                * CA
+            + (-647639.0 / 3888.0 + 3193.0 / 54.0 * z2 + 2533.0 / 9.0 * z3 - 308.0 * z4)
+                * CF.powi(3)
+            + (-73.0 / 27.0 * z2 + 182.0 / 9.0 * z3 + 246767.0 / 60750.0) * CA * CF * nf
+            + (-419593.0 / 81000.0 + 4.0 / 9.0 * z2 - 28.0 / 9.0 * z3) * CF.powi(2) * nf;
+
+        let gTqg2 = (239959.0 / 13500.0 * z2 + 343.0 / 45.0 * z3
+            - 252.0 / 5.0 * z4
+            - 1795237.0 / 1944000.0)
+            * CA.powi(2)
+            * nf
+            + (34127.0 / 1350.0 * z2 + 6208.0 / 75.0 * z3 - 42.0 / 5.0 * z4 - 3607891.0 / 38880.0)
+                * CA
+                * CF
+                * nf
+            + (-2042.0 / 225.0 * z2 - 26102.0 / 225.0 * z3
+                + 448.0 / 15.0 * z4
+                + 9397651.0 / 97200.0)
+                * CF.powi(2)
+                * nf
+            + (-554.0 / 135.0 * z2 - 28.0 / 9.0 * z3 + 1215691.0 / 121500.0) * CA * nf.powi(2)
+            + (2738.0 / 675.0 * z2 - 10657.0 / 4050.0) * CF * nf.powi(2)
+            - 172.0 / 1125.0 * nf.powi(3);
+
+        let gTgg2 = (96.0 * z5 + 64.0 * z2 * z3 - 2566.0 / 15.0 * z4 - 23702.0 / 225.0 * z3
+            + 66358.0 / 1125.0 * z2
+            - 5819653.0 / 486000.0)
+            * CA.powi(3)
+            + (-12230737.0 / 1944000.0 - 51269.0 / 540.0 * z2 + 239.0 / 9.0 * z3 + 104.0 * z4)
+                * CA.powi(2)
+                * nf
+            + (-1700563.0 / 108000.0 - 16291.0 / 675.0 * z2 + 282.0 / 5.0 * z3) * CA * CF * nf
+            + (219077.0 / 194400.0 + 2411.0 / 675.0 * z2 - 28.0 / 9.0 * z3) * CF.powi(2) * nf
+            + (-18269.0 / 10125.0 - 64.0 / 9.0 * z3 + 160.0 / 27.0 * z2) * CA * nf.powi(2)
+            + (-2611.0 / 162000.0 - 196.0 / 135.0 * z2) * CF * nf.powi(2);
+
+        [
+            [cmplx!(gTqq2, 0.), cmplx!(gTgq2 * 2.0 * nf, 0.)],
+            [cmplx!(gTqg2 / (2.0 * nf), 0.), cmplx!(gTgg2, 0.)],
+        ]
+    }
+
+    #[test]
+    fn nsp() {
+        let n_list = [cmplx!(1., 0.), cmplx!(0., 1.), cmplx!(1., 1.)];
+        let res = [
+            cmplx!(60.770703587, 0.),
+            cmplx!(-234.850149975, 1093.204118679),
+            cmplx!(-266.436691842, 22.506418507),
+        ];
+        for (n, expected) in n_list.into_iter().zip(res) {
+            let mut c = Cache::new(n);
+            assert_approx_eq_cmplx!(f64, gamma_nsp(&mut c, NF), expected, epsilon = 1e-7);
+        }
+    }
+
+    #[test]
+    fn nsm() {
+        let n_list = [cmplx!(1., 0.), cmplx!(0., 1.), cmplx!(1., 1.)];
+        let res = [
+            cmplx!(0.000593360, 0.),
+            cmplx!(-400.032246675, 895.182550001),
+            cmplx!(-239.655009655, 47.010480494),
+        ];
+        for (n, expected) in n_list.into_iter().zip(res) {
+            let mut c = Cache::new(n);
+            assert_approx_eq_cmplx!(f64, gamma_nsm(&mut c, NF), expected, epsilon = 1e-7);
+        }
+    }
+
+    #[test]
+    fn nsv() {
+        let n_list = [cmplx!(2., 0.), cmplx!(0., 1.), cmplx!(1., 1.)];
+        let res = [
+            cmplx!(114.338228278, 0.),
+            cmplx!(97.529253158, -453.699848424),
+            cmplx!(237.589718980, -175.574012201),
+        ];
+        for (n, expected) in n_list.into_iter().zip(res) {
+            let mut c = Cache::new(n);
+            assert_approx_eq_cmplx!(f64, gamma_nsv(&mut c, NF), expected, epsilon = 1e-7);
+        }
+    }
+
+    #[test]
+    fn ps() {
+        let n_list = [cmplx!(2., 0.), cmplx!(0., 1.), cmplx!(1., 1.)];
+        let res = [
+            cmplx!(-184.274140748, 0.),
+            cmplx!(888.259743291, -3850.903826041),
+            cmplx!(-521.507856510, 1156.486663262),
+        ];
+        for (n, expected) in n_list.into_iter().zip(res) {
+            let mut c = Cache::new(n);
+            assert_approx_eq_cmplx!(f64, gamma_ps(&mut c, NF), expected, epsilon = 1e-7);
+        }
+    }
+
+    #[test]
+    fn qg() {
+        let n_list = [cmplx!(2., 0.), cmplx!(0., 1.), cmplx!(1., 1.)];
+        let res = [
+            cmplx!(-61.228237020, 0.),
+            cmplx!(-583.289222276, 122.793826705),
+            cmplx!(-194.069551898, 260.313594964),
+        ];
+        for (n, expected) in n_list.into_iter().zip(res) {
+            let mut c = Cache::new(n);
+            assert_approx_eq_cmplx!(f64, gamma_qg(&mut c, NF), expected, epsilon = 1e-7);
+        }
+    }
+
+    #[test]
+    fn gq() {
+        let n_list = [cmplx!(2., 0.), cmplx!(0., 1.), cmplx!(1., 1.)];
+        let res = [
+            cmplx!(2511.568156988, 0.),
+            cmplx!(-12289.104690583, 30792.411034276),
+            cmplx!(41742.218127251, 68362.479056432),
+        ];
+        for (n, expected) in n_list.into_iter().zip(res) {
+            let mut c = Cache::new(n);
+            assert_approx_eq_cmplx!(f64, gamma_gq(&mut c, NF), expected, epsilon = 1e-7);
+        }
+    }
+
+    #[test]
+    fn gg() {
+        let n_list = [cmplx!(2., 0.), cmplx!(0., 1.), cmplx!(1., 1.)];
+        let res = [
+            cmplx!(612.286143736, 0.),
+            cmplx!(-6040.795385224, -13212.596652169),
+            cmplx!(14137.203400417, 9336.761782887),
+        ];
+        for (n, expected) in n_list.into_iter().zip(res) {
+            let mut c = Cache::new(n);
+            assert_approx_eq_cmplx!(f64, gamma_gg(&mut c, NF), expected, epsilon = 1e-7);
+        }
+    }
+
+    #[test]
+    fn singlet_n3() {
+        // test against 1905.01310
+        let mut c = Cache::new(cmplx!(3., 0.));
+        for nf in 3..=6 {
+            assert_approx_eq_cmplx_2d!(f64, gamma_singlet(&mut c, nf), n3(nf), 2, rel = 1.5e-4);
+        }
+    }
+}

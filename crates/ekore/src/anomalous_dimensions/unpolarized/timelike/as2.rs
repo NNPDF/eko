@@ -525,3 +525,126 @@ pub(super) fn gamma_singlet(c: &mut Cache, nf: u8) -> [[Complex<f64>; 2]; 2] {
         [gamma_qg(c, nf), gamma_gg(c, nf)],
     ]
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::harmonics::cache::Cache;
+    use crate::{assert_approx_eq_cmplx, assert_approx_eq_cmplx_2d, cmplx};
+    use num::complex::Complex;
+
+    const NF: u8 = 5;
+
+    /// Implements 1905.01310 Eq. (A7).
+    fn n3(nf: u8) -> [[Complex<f64>; 2]; 2] {
+        let nf = nf as f64;
+        let gTqq1 = -5453.0 / 1800.0 * CF * nf
+            + CF.powi(2) * (-1693.0 / 48.0 + 24.0 * ZETA2 - 16.0 * ZETA3)
+            + CA * CF * (459.0 / 8.0 - 86.0 * ZETA2 / 3.0 + 8.0 * ZETA3);
+        let gTgq1 = CA * CF * (-39451.0 / 5400.0 - 14.0 * ZETA2 / 3.0)
+            + CF.powi(2) * (-2977.0 / 432.0 + 28.0 * ZETA2 / 3.0);
+        let gTqg1 = -833.0 / 216.0 * CF * nf - 4.0 / 25.0 * nf.powi(2)
+            + CA * nf * (619.0 / 2700.0 + 28.0 * ZETA2 / 15.0);
+        let gTgg1 = 12839.0 / 5400.0 * CF * nf
+            + CA * nf * (3803.0 / 1350.0 - 16.0 * ZETA2 / 3.0)
+            + CA.powi(2) * (2158.0 / 675.0 + 52.0 * ZETA2 / 15.0 - 8.0 * ZETA3);
+
+        [
+            [cmplx!(gTqq1, 0.), cmplx!(gTgq1 * 2.0 * nf, 0.)],
+            [cmplx!(gTqg1 / (2.0 * nf), 0.), cmplx!(gTgg1, 0.)],
+        ]
+    }
+
+    #[test]
+    fn nsp() {
+        let n_list = [cmplx!(1., 0.), cmplx!(0., 1.), cmplx!(1., 1.)];
+        let res = [
+            cmplx!(1.278774602, 0.),
+            cmplx!(4.904787164, 58.022801851),
+            cmplx!(0.910919333, 22.344175662),
+        ];
+        for (n, expected) in n_list.into_iter().zip(res) {
+            let mut c = Cache::new(n);
+            assert_approx_eq_cmplx!(f64, gamma_nsp(&mut c, NF), expected, epsilon = 1e-7);
+        }
+    }
+
+    #[test]
+    fn nsm() {
+        let n_list = [cmplx!(1., 0.), cmplx!(0., 1.), cmplx!(1., 1.)];
+        let res = [
+            cmplx!(1.585785642e-06, 0.),
+            cmplx!(1.527559249, 56.736014509),
+            cmplx!(1.312189640, 22.270151563),
+        ];
+        for (n, expected) in n_list.into_iter().zip(res) {
+            let mut c = Cache::new(n);
+            assert_approx_eq_cmplx!(f64, gamma_nsm(&mut c, NF), expected, epsilon = 1e-7);
+        }
+    }
+
+    #[test]
+    fn qqs() {
+        let n_list = [cmplx!(2., 0.), cmplx!(0., 1.), cmplx!(1., 1.)];
+        let res = [
+            cmplx!(15.802469135, 0.),
+            cmplx!(-11.199999999, -65.066666666),
+            cmplx!(-7.786666666, -0.640000000),
+        ];
+        for (n, expected) in n_list.into_iter().zip(res) {
+            let mut c = Cache::new(n);
+            assert_approx_eq_cmplx!(f64, gamma_qqs(&mut c, NF), expected, epsilon = 1e-7);
+        }
+    }
+
+    #[test]
+    fn qg() {
+        let n_list = [cmplx!(2., 0.), cmplx!(0., 1.), cmplx!(1., 1.)];
+        let res = [
+            cmplx!(4.394040436, 0.),
+            cmplx!(19.069864378, -1.489605936),
+            cmplx!(-0.576926260, 1.543864328),
+        ];
+        for (n, expected) in n_list.into_iter().zip(res) {
+            let mut c = Cache::new(n);
+            assert_approx_eq_cmplx!(f64, gamma_qg(&mut c, NF), expected, epsilon = 1e-7);
+        }
+    }
+
+    #[test]
+    fn gq() {
+        let n_list = [cmplx!(2., 0.), cmplx!(0., 1.), cmplx!(1., 1.)];
+        let res = [
+            cmplx!(-307.172330861, 0.),
+            cmplx!(1098.565548102, 120.400835601),
+            cmplx!(561.338791208, 1936.775511054),
+        ];
+        for (n, expected) in n_list.into_iter().zip(res) {
+            let mut c = Cache::new(n);
+            assert_approx_eq_cmplx!(f64, gamma_gq(&mut c, NF), expected, epsilon = 1e-7);
+        }
+    }
+
+    #[test]
+    fn gg() {
+        let n_list = [cmplx!(2., 0.), cmplx!(0., 1.), cmplx!(1., 1.)];
+        let res = [
+            cmplx!(-43.940429621, 0.),
+            cmplx!(-168.786803436, -173.884948858),
+            cmplx!(130.912306514, 282.257962305),
+        ];
+        for (n, expected) in n_list.into_iter().zip(res) {
+            let mut c = Cache::new(n);
+            assert_approx_eq_cmplx!(f64, gamma_gg(&mut c, NF), expected, epsilon = 1e-7);
+        }
+    }
+
+    #[test]
+    fn singlet_n3() {
+        // test against 1905.01310
+        let mut c = Cache::new(cmplx!(3., 0.));
+        for nf in 3..=6 {
+            assert_approx_eq_cmplx_2d!(f64, gamma_singlet(&mut c, nf), n3(nf), 2, rel = 1.5e-5);
+        }
+    }
+}

@@ -44,3 +44,94 @@ pub(super) fn gamma_singlet(c: &mut Cache, nf: u8) -> [[Complex<f64>; 2]; 2] {
         [gamma_qg(c, nf), gamma_gg(c, nf)],
     ]
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::anomalous_dimensions::unpolarized::spacelike as sl;
+    use crate::harmonics::cache::Cache;
+    use crate::{assert_approx_eq_cmplx, assert_approx_eq_cmplx_2d, cmplx};
+    use num::complex::Complex;
+
+    const NF: u8 = 5;
+
+    /// Implements 1905.01310 Eq. (A6).
+    fn n3(nf: u8) -> [[Complex<f64>; 2]; 2] {
+        let nf = nf as f64;
+        let gTqq0 = 25.0 / 6.0 * CF;
+        let gTgq0 = -7.0 / 6.0 * CF;
+        let gTqg0 = -7.0 / 15.0 * nf;
+        let gTgg0 = 14.0 / 5.0 * CA + 2.0 / 3.0 * nf;
+
+        [
+            [cmplx!(gTqq0, 0.), cmplx!(gTgq0 * 2.0 * nf, 0.)],
+            [cmplx!(gTqg0 / (2.0 * nf), 0.), cmplx!(gTgg0, 0.)],
+        ]
+    }
+
+    #[test]
+    fn qq() {
+        let mut c = Cache::new(cmplx!(1., 0.));
+        assert_approx_eq_cmplx!(f64, gamma_qq(&mut c, NF), cmplx!(0., 0.), epsilon = 1e-12);
+        assert_approx_eq_cmplx!(
+            f64,
+            gamma_qq(&mut c, NF),
+            sl::as1::gamma_ns(&mut c, NF),
+            epsilon = 1e-12
+        );
+        assert_approx_eq_cmplx!(
+            f64,
+            gamma_ns(&mut c, NF),
+            gamma_qq(&mut c, NF),
+            epsilon = 1e-12
+        );
+    }
+
+    #[test]
+    fn qg() {
+        let mut c = Cache::new(cmplx!(2., 0.));
+        assert_approx_eq_cmplx!(
+            f64,
+            gamma_qg(&mut c, NF),
+            cmplx!(-1.0 / 3.0, 0.),
+            epsilon = 1e-12
+        );
+    }
+
+    #[test]
+    fn gq() {
+        let mut c = Cache::new(cmplx!(3., 0.));
+        assert_approx_eq_cmplx!(
+            f64,
+            gamma_gq(&mut c, NF),
+            cmplx!(-140.0 / 9.0, 0.),
+            epsilon = 1e-12
+        );
+    }
+
+    #[test]
+    fn gg() {
+        let mut c = Cache::new(cmplx!(2., 0.));
+        assert_approx_eq_cmplx!(
+            f64,
+            gamma_gg(&mut c, NF),
+            cmplx!(10.0 / 3.0, 0.),
+            epsilon = 1e-12
+        );
+        assert_approx_eq_cmplx!(
+            f64,
+            gamma_gg(&mut c, NF),
+            sl::gamma_singlet_qcd(1, &mut c, NF, [0; 4])[0][1][1],
+            epsilon = 1e-12
+        );
+    }
+
+    #[test]
+    fn singlet_n3() {
+        // test against 1905.01310
+        let mut c = Cache::new(cmplx!(3., 0.));
+        for nf in 3..=6 {
+            assert_approx_eq_cmplx_2d!(f64, gamma_singlet(&mut c, nf), n3(nf), 2, rel = 1e-12);
+        }
+    }
+}

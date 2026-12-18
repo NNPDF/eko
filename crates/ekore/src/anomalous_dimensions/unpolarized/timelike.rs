@@ -97,3 +97,163 @@ pub fn gamma_singlet_qcd(
     }
     gamma_S
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        assert_approx_eq_cmplx, assert_approx_eq_cmplx_1d, assert_approx_eq_cmplx_2d, cmplx,
+    };
+    use num::complex::Complex;
+
+    #[test]
+    fn test_shapes() {
+        const NF: u8 = 5;
+        const N: Complex<f64> = cmplx!(2., 0.);
+        for order_qcd in 1..=3usize {
+            let mut cache = Cache::new(N);
+            for mode in [PID_NSP, PID_NSM, PID_NSV] {
+                let gamma_ns = gamma_ns_qcd(order_qcd, mode, &mut cache, NF);
+                assert_eq!(gamma_ns.len(), MAX_ORDER_QCD - 1);
+                // slots beyond order_qcd must be zero
+                for item in gamma_ns.iter().skip(order_qcd) {
+                    assert_approx_eq_cmplx!(f64, *item, cmplx!(0., 0.));
+                }
+            }
+            let gamma_s = gamma_singlet_qcd(order_qcd, &mut cache, NF);
+            assert_eq!(gamma_s.len(), MAX_ORDER_QCD - 1);
+            assert_eq!(gamma_s[0].len(), 2);
+            assert_eq!(gamma_s[0][0].len(), 2);
+            // slots beyond order_qcd must be zero
+            for item in gamma_s.iter().skip(order_qcd) {
+                assert_approx_eq_cmplx_2d!(f64, item, [[cmplx!(0., 0.); 2]; 2], 2);
+            }
+        }
+    }
+
+    #[test]
+    fn test_gamma_ns_qcd() {
+        const NF: u8 = 5;
+        let mut c1 = Cache::new(cmplx!(1., 0.));
+
+        // NSP tower at N = 1
+        assert_approx_eq_cmplx_1d!(
+            f64,
+            gamma_ns_qcd(3, PID_NSP, &mut c1, NF),
+            [
+                cmplx!(0., 0.),
+                cmplx!(1.278774602, 0.),
+                cmplx!(60.770703587, 0.),
+            ],
+            3,
+            epsilon = 1e-7
+        );
+
+        // NSM tower at N = 1
+        assert_approx_eq_cmplx_1d!(
+            f64,
+            gamma_ns_qcd(3, PID_NSM, &mut c1, NF),
+            [
+                cmplx!(0., 0.),
+                cmplx!(1.585785642e-06, 0.),
+                cmplx!(0.000593360, 0.),
+            ],
+            3,
+            epsilon = 1e-7
+        );
+
+        // NSV tower at N = 2 (NLO uses gamma_nsm, NNLO uses gamma_nsv)
+        let mut c2 = Cache::new(cmplx!(2., 0.));
+        let gamma_nsv = gamma_ns_qcd(3, PID_NSV, &mut c2, NF);
+        assert_approx_eq_cmplx!(f64, gamma_nsv[0], as1::gamma_ns(&mut c2, NF));
+        assert_approx_eq_cmplx!(f64, gamma_nsv[1], as2::gamma_nsm(&mut c2, NF));
+        assert_approx_eq_cmplx!(f64, gamma_nsv[2], cmplx!(114.338228278, 0.), epsilon = 1e-7);
+    }
+
+    #[test]
+    fn test_gamma_singlet_qcd() {
+        const NF: u8 = 5;
+        let mut cache = Cache::new(cmplx!(2., 0.));
+        let gamma_s = gamma_singlet_qcd(3, &mut cache, NF);
+
+        // LO
+        assert_approx_eq_cmplx!(
+            f64,
+            gamma_s[0][1][0],
+            cmplx!(-1.0 / 3.0, 0.),
+            epsilon = 1e-12
+        );
+        assert_approx_eq_cmplx!(
+            f64,
+            gamma_s[0][1][1],
+            cmplx!(10.0 / 3.0, 0.),
+            epsilon = 1e-12
+        );
+
+        // NLO
+        assert_approx_eq_cmplx!(
+            f64,
+            gamma_s[1][0][1],
+            cmplx!(-307.172330861, 0.),
+            epsilon = 1e-7
+        );
+        assert_approx_eq_cmplx!(
+            f64,
+            gamma_s[1][1][0],
+            cmplx!(4.394040436, 0.),
+            epsilon = 1e-7
+        );
+        assert_approx_eq_cmplx!(
+            f64,
+            gamma_s[1][1][1],
+            cmplx!(-43.940429621, 0.),
+            epsilon = 1e-7
+        );
+
+        // NNLO
+        assert_approx_eq_cmplx!(
+            f64,
+            gamma_s[2][0][1],
+            cmplx!(2511.568156988, 0.),
+            epsilon = 1e-7
+        );
+        assert_approx_eq_cmplx!(
+            f64,
+            gamma_s[2][1][0],
+            cmplx!(-61.228237020, 0.),
+            epsilon = 1e-7
+        );
+        assert_approx_eq_cmplx!(
+            f64,
+            gamma_s[2][1][1],
+            cmplx!(612.286143736, 0.),
+            epsilon = 1e-7
+        );
+    }
+
+    #[test]
+    #[should_panic(expected = "Unknown non-singlet sector element")]
+    fn test_unknown_pid_panics() {
+        use crate::constants::PID_NSM_U;
+        const NF: u8 = 5;
+        let mut cache = Cache::new(cmplx!(1.234, 0.));
+        // PID_NSM_U (10202) is not a valid mode for time-like non-singlet
+        gamma_ns_qcd(2, PID_NSM_U, &mut cache, NF);
+    }
+
+    #[test]
+    #[should_panic(expected = "Time-like beyond NNLO is not yet implemented")]
+    fn test_gamma_ns_order4_panics() {
+        const NF: u8 = 5;
+        let mut cache = Cache::new(cmplx!(1.234, 0.));
+        gamma_ns_qcd(4, PID_NSM, &mut cache, NF);
+    }
+
+    #[test]
+    #[should_panic(expected = "Time-like beyond NNLO is not yet implemented")]
+    fn test_gamma_singlet_order4_panics() {
+        const NF: u8 = 5;
+        let mut cache = Cache::new(cmplx!(2.345, 0.));
+        gamma_singlet_qcd(4, &mut cache, NF);
+    }
+}
