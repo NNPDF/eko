@@ -16,6 +16,10 @@ mod as1;
 /// Returns an array of shape `(MAX_ORDER_QCD - 3, 3, 3)`. Only the first `matching_order_qcd`
 /// entries along the outer axis are filled; remaining slots are zero.
 ///
+/// # Available perturbative orders:
+///
+/// - $a_s^1$ [\[Cacciari:2005ry\]][crate::bib::Cacciari2005ry]
+///
 /// # Panics
 ///
 /// Panics if `matching_order_qcd` is larger than the currently available order.
@@ -43,6 +47,10 @@ pub fn A_singlet(
 ///
 /// Returns an array of shape `(MAX_ORDER_QCD - 3, 2, 2)`. Only the first `matching_order_qcd`
 /// entries along the outer axis are filled; remaining slots are zero.
+///
+/// # Available perturbative orders:
+///
+/// - $a_s^1$ [\[Cacciari:2005ry\]][crate::bib::Cacciari2005ry]
 ///
 /// # Panics
 ///

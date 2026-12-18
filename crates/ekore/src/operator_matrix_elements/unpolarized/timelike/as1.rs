@@ -8,6 +8,8 @@ use crate::constants::CF;
 use crate::harmonics::cache::Cache;
 
 /// Compute the |NLO| heavy-gluon |OME|.
+///
+/// Implements Eq. (27) of [\[Cacciari:2005ry\]][crate::bib::Cacciari2005ry].
 pub(super) fn A_hg(c: &mut Cache, _nf: u8, L: f64) -> Complex<f64> {
     let N = c.n();
     2.0 * CF
@@ -17,6 +19,8 @@ pub(super) fn A_hg(c: &mut Cache, _nf: u8, L: f64) -> Complex<f64> {
 }
 
 /// Compute the |NLO| gluon-gluon |OME|.
+///
+/// Implements the Mellin transform of Eq. (24) of [\[Cacciari:2005ry\]][crate::bib::Cacciari2005ry].
 pub(super) fn A_gg(_c: &mut Cache, _nf: u8, L: f64) -> Complex<f64> {
     cmplx!(-2.0 / 3.0 * L, 0.0)
 }
