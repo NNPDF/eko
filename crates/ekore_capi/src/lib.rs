@@ -71,6 +71,7 @@
 //! * [`ad_us`] - **a**nomalous **d**imensions, **u**npolarized, **s**pace-like
 //! * [`ad_ps`] - **a**nomalous **d**imensions, **p**olarized, **s**pace-like
 //! * [`ome_us`] - **o**perator **m**atrix **e**lements, **u**npolarized, **s**pace-like
+//! * [`ome_ut`] - **o**perator **m**atrix **e**lements, **u**npolarized, **t**ime-like
 //!
 //! e.g. [`ad_us::ad_us_gamma_ns_qcd`] is the non-singlet |QCD| anomalous dimension from the
 //! unpolarized, space-like sector.
@@ -97,6 +98,7 @@ mod macros;
 pub mod ad_ps;
 pub mod ad_us;
 pub mod ome_us;
+pub mod ome_ut;
 
 use ekore::harmonics::cache::Cache as EkoreCache;
 use num::complex::Complex;
