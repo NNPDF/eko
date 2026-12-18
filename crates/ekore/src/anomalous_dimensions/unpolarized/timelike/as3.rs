@@ -152,7 +152,7 @@ impl Basis {
     }
 }
 
-/// Compute the |NNLO| non-singlet positive anomalous dimension.
+/// Compute the |NNLO| singlet-like non-singlet anomalous dimension.
 ///
 /// Implements Eq. (15) of [\[Mitov:2006ic\]][crate::bib::Mitov2006ic] via the
 /// N-space translation from A. Vogt.

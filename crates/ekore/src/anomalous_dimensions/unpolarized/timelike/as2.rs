@@ -5,7 +5,7 @@ use num::complex::Complex;
 use crate::constants::{CA, CF, ZETA2, ZETA3};
 use crate::harmonics::cache::{Cache, K, recursive_harmonic_sum};
 
-/// Compute the |NLO| non-singlet positive anomalous dimension.
+/// Compute the |NLO| singlet-like non-singlet anomalous dimension.
 ///
 /// Implements Eq. (A6) of [\[Gluck:1992zx\]][crate::bib::Gluck1992zx].
 pub(super) fn gamma_nsp(c: &mut Cache, nf: u8) -> Complex<f64> {
