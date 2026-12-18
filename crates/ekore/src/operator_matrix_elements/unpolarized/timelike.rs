@@ -62,3 +62,85 @@ pub fn A_non_singlet(
     }
     A_ns
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{assert_approx_eq_cmplx, assert_approx_eq_cmplx_2d, cmplx};
+    use num::complex::Complex;
+
+    #[test]
+    fn test_shapes() {
+        const NF: u8 = 4;
+        const N: Complex<f64> = cmplx!(0., 1.);
+        const L: f64 = 0.0;
+        for matching_order_qcd in 0..=1usize {
+            let mut cache = Cache::new(N);
+            let a_s = A_singlet(matching_order_qcd, &mut cache, NF, L);
+            assert_eq!(a_s.len(), MAX_ORDER_QCD - 3);
+            assert_eq!(a_s[0].len(), 3);
+            assert_eq!(a_s[0][0].len(), 3);
+            // slots beyond matching_order_qcd must be zero
+            for item in a_s.iter().skip(matching_order_qcd) {
+                assert_approx_eq_cmplx_2d!(f64, item, [[cmplx!(0., 0.); 3]; 3], 3);
+            }
+            let a_ns = A_non_singlet(matching_order_qcd, &mut cache, NF, L);
+            assert_eq!(a_ns.len(), MAX_ORDER_QCD - 3);
+            assert_eq!(a_ns[0].len(), 2);
+            assert_eq!(a_ns[0][0].len(), 2);
+            // slots beyond matching_order_qcd must be zero
+            for item in a_ns.iter().skip(matching_order_qcd) {
+                assert_approx_eq_cmplx_2d!(f64, item, [[cmplx!(0., 0.); 2]; 2], 2);
+            }
+        }
+    }
+
+    #[test]
+    fn test_a_non_singlet() {
+        const NF: u8 = 5;
+        const N: Complex<f64> = cmplx!(1., 1.);
+        const L: f64 = 1.0;
+        let mut cache = Cache::new(N);
+        let a_ns = A_non_singlet(1, &mut cache, NF, L);
+        assert_approx_eq_cmplx_2d!(f64, a_ns[0], [[cmplx!(0., 0.); 2]; 2], 2, epsilon = 1e-14);
+    }
+
+    #[test]
+    fn test_a_singlet() {
+        const NF: u8 = 5;
+        const N: Complex<f64> = cmplx!(1., 1.);
+        const L: f64 = 1.0;
+        let mut cache = Cache::new(N);
+        let a_s = A_singlet(1, &mut cache, NF, L);
+        let expected = [
+            [cmplx!(-2.0 / 3.0, 0.), cmplx!(0., 0.), cmplx!(0., 0.)],
+            [cmplx!(0., 0.), cmplx!(0., 0.), cmplx!(0., 0.)],
+            [
+                cmplx!(-752.0 / 75.0, 112.0 / 25.0),
+                cmplx!(0., 0.),
+                cmplx!(0., 0.),
+            ],
+        ];
+        assert_approx_eq_cmplx_2d!(f64, a_s[0], expected, 3, epsilon = 1e-12);
+    }
+
+    #[test]
+    #[should_panic(expected = "Time-like OME beyond NLO is not yet implemented")]
+    fn test_a_singlet_order2_panics() {
+        const NF: u8 = 4;
+        const N: Complex<f64> = cmplx!(1.234, 0.);
+        const L: f64 = 0.0;
+        let mut cache = Cache::new(N);
+        A_singlet(2, &mut cache, NF, L);
+    }
+
+    #[test]
+    #[should_panic(expected = "Time-like OME beyond NLO is not yet implemented")]
+    fn test_a_non_singlet_order2_panics() {
+        const NF: u8 = 4;
+        const N: Complex<f64> = cmplx!(1.234, 0.);
+        const L: f64 = 0.0;
+        let mut cache = Cache::new(N);
+        A_non_singlet(2, &mut cache, NF, L);
+    }
+}
