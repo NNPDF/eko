@@ -14,6 +14,7 @@
 //!
 //! We currently support:
 //! - unpolarized PDF: [anomalous dimensions][crate::anomalous_dimensions::unpolarized::spacelike], [operator matrix elements][crate::operator_matrix_elements::unpolarized::spacelike]
+//! - unpolarized fragmentation functions: [operator matrix elements][crate::operator_matrix_elements::unpolarized::timelike]
 //! - longitudinally polarized PDF: [anomalous dimensions][crate::anomalous_dimensions::polarized::spacelike]
 //!
 //! Please refer to the individual functions to see the currently implemented perturbative accuracies.
