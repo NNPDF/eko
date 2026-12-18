@@ -197,24 +197,24 @@ def load_typing(type_, value):
 
 def raw_field(value):
     """Serialize DictLike field."""
-    # replace numpy arrays with lists
-    if isinstance(value, np.ndarray):
+    # replace numpy arrays and scalars with python ones
+    if isinstance(value, (np.ndarray, np.generic)):
         return value.tolist()
-    # replace numpy scalars with python ones
+    # replace any other float subclass
     if isinstance(value, float):
         return float(value)
     if isinstance(value, interpolation.XGrid):
         return value.dump()["grid"]
-    if isinstance(value, tuple):
-        return list(value)
     if isinstance(value, enum.Enum):
         return value.value
     if isinstance(value, DictLike):
         return value.raw
     if dataclasses.is_dataclass(value):
         # not supporting nested DictLike inside nested plain dataclasses
-        return dataclasses.asdict(value)
-    if isinstance(value, list):
+        return raw_field(dataclasses.asdict(value))
+    if isinstance(value, dict):
+        return {k: raw_field(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
         return [raw_field(el) for el in value]
 
     return value

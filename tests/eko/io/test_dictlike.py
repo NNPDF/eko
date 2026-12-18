@@ -58,6 +58,28 @@ def test_serialization():
     np.testing.assert_allclose(ddd["nda"], np.arange(5.0))
 
 
+class FloatSubclass(float):
+    """Mimic e.g. the floats of `ruamel.yaml`."""
+
+
+def test_numpy_scalars():
+    """NumPy scalars have to be replaced also inside nested containers."""
+    d = MyDictLike(
+        nda=np.arange(5.0),
+        f=np.float32(0.5),
+        x=interpolation.XGrid([0.1, 1.0]),
+        t=(np.float64(91.2), np.int64(5)),
+        s="s",
+        d=dict(my=[np.bool_(True)]),
+        ndl=MyNestedDictLike(
+            pdc=PlainDataclass(i=np.int64(10), f=1.61), f=FloatSubclass(3.14)
+        ),
+    )
+    assert d.raw["t"] == [91.2, 5]
+    # only built-in types can be safely dumped
+    assert yaml.safe_load(yaml.safe_dump(d.raw)) == d.raw
+
+
 @dataclass
 class UnsupportedDictLike(dictlike.DictLike):
     sf: Sequence[float]
