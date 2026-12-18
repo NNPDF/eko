@@ -23,7 +23,6 @@ struct Basis {
     B22: Complex<f64>,
     B3: Complex<f64>,
     B31: Complex<f64>,
-    B4: Complex<f64>,
     CM: Complex<f64>,
     C0: Complex<f64>,
     C1: Complex<f64>,
@@ -73,7 +72,6 @@ impl Basis {
         let S1 = c.get(K::S1);
         let S2 = c.get(K::S2);
         let S3 = c.get(K::S3);
-        let S4 = c.get(K::S4);
         let S1M = S1 - NI;
         let S11 = S1 + N1I;
         let S12 = S11 + N2I;
@@ -101,8 +99,6 @@ impl Basis {
             B22: (S12.powu(2) + S22) * N2I,
             B3: -(S1.powu(3) + 3.0 * S1 * S2 + 2.0 * S3) * NI,
             B31: -(S11.powu(3) + 3.0 * S11 * S21 + 2.0 * S31) * N1I,
-            B4: (S1.powu(4) + 6.0 * S1.powu(2) * S2 + 8.0 * S1 * S3 + 3.0 * S2.powu(2) + 6.0 * S4)
-                * NI,
             CM: NMI,
             C0: NI,
             C1: N1I,
@@ -149,6 +145,17 @@ impl Basis {
             * 32.0
             / 3.0;
         res
+    }
+
+    /// Compute the $B_4$ basis element on demand (the only term depending on $S_4$).
+    fn B4(&self, c: &mut Cache) -> Complex<f64> {
+        let S4 = c.get(K::S4);
+        (self.S1.powu(4)
+            + 6.0 * self.S1.powu(2) * self.S2
+            + 8.0 * self.S1 * self.S3
+            + 3.0 * self.S2.powu(2)
+            + 6.0 * S4)
+            * self.C0
     }
 }
 
@@ -336,7 +343,7 @@ pub(super) fn gamma_qg(c: &mut Cache, nf: u8) -> Complex<f64> {
         + 361.28 * b.D3
         + 1512.0 * b.D2
         + 1864.0 * b.D1
-        + 100.0 / 27.0 * b.B4
+        + 100.0 / 27.0 * b.B4(c)
         + 350.0 / 9.0 * b.B3
         + 263.07 * b.B2
         + 693.84 * b.B1
@@ -405,7 +412,7 @@ pub(super) fn gamma_gq(c: &mut Cache, nf: u8) -> Complex<f64> {
         - 126.38 * b.D3
         - 0.71252 * b.D2
         + 4.4136 * b.D1
-        + 400.0 / 81.0 * b.B4
+        + 400.0 / 81.0 * b.B4(c)
         + 520.0 / 27.0 * b.B3
         - 220.13 * b.B2
         - 152.6 * b.B1
