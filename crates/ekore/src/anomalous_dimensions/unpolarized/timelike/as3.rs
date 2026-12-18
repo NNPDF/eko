@@ -153,6 +153,9 @@ impl Basis {
 }
 
 /// Compute the |NNLO| non-singlet positive anomalous dimension.
+///
+/// Implements Eq. (15) of [\[Mitov:2006ic\]][crate::bib::Mitov2006ic] via the
+/// N-space translation from A. Vogt.
 pub(super) fn gamma_nsp(c: &mut Cache, nf: u8) -> Complex<f64> {
     let b = Basis::new(c);
     let nf = nf as f64;
@@ -196,6 +199,9 @@ pub(super) fn gamma_nsp(c: &mut Cache, nf: u8) -> Complex<f64> {
 }
 
 /// Compute the |NNLO| non-singlet negative anomalous dimension.
+///
+/// Implements Eq. (16) of [\[Mitov:2006ic\]][crate::bib::Mitov2006ic] via the
+/// N-space translation from A. Vogt.
 pub(super) fn gamma_nsm(c: &mut Cache, nf: u8) -> Complex<f64> {
     let b = Basis::new(c);
     let nf = nf as f64;
@@ -242,6 +248,9 @@ pub(super) fn gamma_nsm(c: &mut Cache, nf: u8) -> Complex<f64> {
 }
 
 /// Compute the |NNLO| non-singlet valence anomalous dimension.
+///
+/// Implements Eq. (16) of [\[Mitov:2006ic\]][crate::bib::Mitov2006ic] via the
+/// N-space translation from A. Vogt.
 pub(super) fn gamma_nsv(c: &mut Cache, nf: u8) -> Complex<f64> {
     let b = Basis::new(c);
 
@@ -263,6 +272,9 @@ pub(super) fn gamma_nsv(c: &mut Cache, nf: u8) -> Complex<f64> {
 }
 
 /// Compute the |NNLO| quark-quark pure-singlet anomalous dimension.
+///
+/// Implements Eq. (11) of [\[Moch:2007tx\]][crate::bib::Moch2007tx] via the
+/// N-space translation from A. Vogt.
 pub(super) fn gamma_ps(c: &mut Cache, nf: u8) -> Complex<f64> {
     let b = Basis::new(c);
     let nf = nf as f64;
@@ -308,6 +320,9 @@ pub(super) fn gamma_ps(c: &mut Cache, nf: u8) -> Complex<f64> {
 }
 
 /// Compute the |NNLO| quark-gluon anomalous dimension.
+///
+/// Implements Eq. (18) of [\[Almasy:2011eq\]][crate::bib::Almasy2011eq] via the
+/// N-space translation from A. Vogt.
 pub(super) fn gamma_qg(c: &mut Cache, nf: u8) -> Complex<f64> {
     let b = Basis::new(c);
     let nf = nf as f64;
@@ -372,6 +387,9 @@ pub(super) fn gamma_qg(c: &mut Cache, nf: u8) -> Complex<f64> {
 }
 
 /// Compute the |NNLO| gluon-quark anomalous dimension.
+///
+/// Implements Eq. (19) of [\[Almasy:2011eq\]][crate::bib::Almasy2011eq] via the
+/// N-space translation from A. Vogt.
 pub(super) fn gamma_gq(c: &mut Cache, nf: u8) -> Complex<f64> {
     let b = Basis::new(c);
     let nf = nf as f64;
@@ -423,6 +441,9 @@ pub(super) fn gamma_gq(c: &mut Cache, nf: u8) -> Complex<f64> {
 }
 
 /// Compute the |NNLO| gluon-gluon anomalous dimension.
+///
+/// Implements Eq. (12) of [\[Moch:2007tx\]][crate::bib::Moch2007tx] via the
+/// N-space translation from A. Vogt.
 pub(super) fn gamma_gg(c: &mut Cache, nf: u8) -> Complex<f64> {
     let b = Basis::new(c);
     let nf = nf as f64;

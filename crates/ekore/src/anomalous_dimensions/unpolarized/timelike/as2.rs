@@ -6,6 +6,8 @@ use crate::constants::{CA, CF, ZETA2, ZETA3};
 use crate::harmonics::cache::{Cache, K, recursive_harmonic_sum};
 
 /// Compute the |NLO| non-singlet positive anomalous dimension.
+///
+/// Implements Eq. (A6) of [\[Gluck:1992zx\]][crate::bib::Gluck1992zx].
 pub(super) fn gamma_nsp(c: &mut Cache, nf: u8) -> Complex<f64> {
     let N = c.n();
     let NS = N * N;
@@ -74,6 +76,8 @@ pub(super) fn gamma_nsp(c: &mut Cache, nf: u8) -> Complex<f64> {
 }
 
 /// Compute the |NLO| non-singlet negative anomalous dimension.
+///
+/// Based on [\[Gluck:1992zx\]][crate::bib::Gluck1992zx].
 pub(super) fn gamma_nsm(c: &mut Cache, nf: u8) -> Complex<f64> {
     let N = c.n();
     let NS = N * N;
@@ -141,6 +145,8 @@ pub(super) fn gamma_nsm(c: &mut Cache, nf: u8) -> Complex<f64> {
 }
 
 /// Compute the |NLO| quark-quark singlet anomalous dimension.
+///
+/// Implements Eq. (B.9) of [\[Mitov:2006wy\]][crate::bib::Mitov2006wy].
 pub(super) fn gamma_qqs(c: &mut Cache, nf: u8) -> Complex<f64> {
     let N = c.n();
 
@@ -168,6 +174,9 @@ pub(super) fn gamma_qqs(c: &mut Cache, nf: u8) -> Complex<f64> {
 }
 
 /// Compute the |NLO| quark-gluon anomalous dimension.
+///
+/// Implements Eq. (B.10) of [\[Mitov:2006wy\]][crate::bib::Mitov2006wy]
+/// and Eq. (A1) of [\[Gluck:1992zx\]][crate::bib::Gluck1992zx].
 pub(super) fn gamma_qg(c: &mut Cache, nf: u8) -> Complex<f64> {
     let N = c.n();
     let S1 = c.get(K::S1);
@@ -287,6 +296,9 @@ pub(super) fn gamma_qg(c: &mut Cache, nf: u8) -> Complex<f64> {
 }
 
 /// Compute the |NLO| gluon-quark anomalous dimension.
+///
+/// Implements Eq. (B.11) of [\[Mitov:2006wy\]][crate::bib::Mitov2006wy]
+/// and Eq. (A1) of [\[Gluck:1992zx\]][crate::bib::Gluck1992zx].
 pub(super) fn gamma_gq(c: &mut Cache, nf: u8) -> Complex<f64> {
     let N = c.n();
     let S1 = c.get(K::S1);
@@ -367,6 +379,8 @@ pub(super) fn gamma_gq(c: &mut Cache, nf: u8) -> Complex<f64> {
 }
 
 /// Compute the |NLO| gluon-gluon anomalous dimension.
+///
+/// Implements Eq. (B.12) of [\[Mitov:2006wy\]][crate::bib::Mitov2006wy].
 pub(super) fn gamma_gg(c: &mut Cache, nf: u8) -> Complex<f64> {
     let N = c.n();
     let S1 = c.get(K::S1);
@@ -518,6 +532,8 @@ pub(super) fn gamma_gg(c: &mut Cache, nf: u8) -> Complex<f64> {
 }
 
 /// Compute the |NLO| singlet anomalous dimension matrix.
+///
+/// Implements Eq. (2.13) of [\[Gluck:1992zx\]][crate::bib::Gluck1992zx].
 pub(super) fn gamma_singlet(c: &mut Cache, nf: u8) -> [[Complex<f64>; 2]; 2] {
     let gamma_qq = gamma_nsp(c, nf) + gamma_qqs(c, nf);
     [

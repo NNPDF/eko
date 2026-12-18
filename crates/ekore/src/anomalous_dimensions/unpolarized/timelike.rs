@@ -19,9 +19,9 @@ mod as3;
 ///
 /// # Available perturbative orders:
 ///
-/// - $a_s^1$
-/// - $a_s^2$
-/// - $a_s^3$
+/// - $a_s^1$ [\[Mitov:2006wy\]][crate::bib::Mitov2006wy]
+/// - $a_s^2$ [\[Gluck:1992zx\]][crate::bib::Gluck1992zx]
+/// - $a_s^3$ [\[Mitov:2006ic\]][crate::bib::Mitov2006ic]
 ///
 /// # Panics
 ///
@@ -70,9 +70,9 @@ pub fn gamma_ns_qcd(
 ///
 /// # Available perturbative orders:
 ///
-/// - $a_s^1$
-/// - $a_s^2$
-/// - $a_s^3$
+/// - $a_s^1$ [\[Mitov:2006wy\]][crate::bib::Mitov2006wy] [\[Gluck:1992zx\]][crate::bib::Gluck1992zx]
+/// - $a_s^2$ [\[Gluck:1992zx\]][crate::bib::Gluck1992zx] [\[Mitov:2006wy\]][crate::bib::Mitov2006wy]
+/// - $a_s^3$ [\[Mitov:2006ic\]][crate::bib::Mitov2006ic] [\[Moch:2007tx\]][crate::bib::Moch2007tx] [\[Almasy:2011eq\]][crate::bib::Almasy2011eq]
 ///
 /// # Panics
 ///

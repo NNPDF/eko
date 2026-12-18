@@ -6,6 +6,8 @@ use crate::constants::{CA, CF};
 use crate::harmonics::cache::{Cache, K};
 
 /// Compute the |LO| quark-quark anomalous dimension.
+///
+/// Implements Eq. (B.3) of [\[Mitov:2006wy\]][crate::bib::Mitov2006wy].
 pub(super) fn gamma_qq(c: &mut Cache, _nf: u8) -> Complex<f64> {
     let N = c.n();
     let S1 = c.get(K::S1);
@@ -13,18 +15,26 @@ pub(super) fn gamma_qq(c: &mut Cache, _nf: u8) -> Complex<f64> {
 }
 
 /// Compute the |LO| quark-gluon anomalous dimension.
+///
+/// Implements Eq. (B.4) of [\[Mitov:2006wy\]][crate::bib::Mitov2006wy]
+/// and Eq. (A1) of [\[Gluck:1992zx\]][crate::bib::Gluck1992zx].
 pub(super) fn gamma_qg(c: &mut Cache, _nf: u8) -> Complex<f64> {
     let N = c.n();
     -(N.powu(2) + N + 2.0) / (N * (N + 1.0) * (N + 2.0))
 }
 
 /// Compute the |LO| gluon-quark anomalous dimension.
+///
+/// Implements Eq. (B.5) of [\[Mitov:2006wy\]][crate::bib::Mitov2006wy]
+/// and Eq. (A1) of [\[Gluck:1992zx\]][crate::bib::Gluck1992zx].
 pub(super) fn gamma_gq(c: &mut Cache, nf: u8) -> Complex<f64> {
     let N = c.n();
     -4.0 * (nf as f64) * CF * (N.powu(2) + N + 2.0) / (N * (N - 1.0) * (N + 1.0))
 }
 
 /// Compute the |LO| gluon-gluon anomalous dimension.
+///
+/// Implements Eq. (B.6) of [\[Mitov:2006wy\]][crate::bib::Mitov2006wy].
 pub(super) fn gamma_gg(c: &mut Cache, nf: u8) -> Complex<f64> {
     let N = c.n();
     let S1 = c.get(K::S1);
@@ -38,6 +48,8 @@ pub(super) fn gamma_ns(c: &mut Cache, nf: u8) -> Complex<f64> {
 }
 
 /// Compute the |LO| singlet anomalous dimension matrix.
+///
+/// Implements Eq. (2.13) of [\[Gluck:1992zx\]][crate::bib::Gluck1992zx].
 pub(super) fn gamma_singlet(c: &mut Cache, nf: u8) -> [[Complex<f64>; 2]; 2] {
     [
         [gamma_qq(c, nf), gamma_gq(c, nf)],
