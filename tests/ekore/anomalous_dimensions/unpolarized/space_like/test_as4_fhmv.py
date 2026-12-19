@@ -193,11 +193,9 @@ def test_vogt_parametriztions():
                         rtol=4e-4,
                     )
 
-    with pytest.raises(NotImplementedError):
-        gps.gamma_ps(N, 6, cache, variation)
-        gqg.gamma_qg(N, 6, cache, variation)
-        ggg.gamma_gg(N, 6, cache, variation)
-        ggq.gamma_gq(N, 6, cache, variation)
+    for gamma_fn in (gps.gamma_ps, gqg.gamma_qg, ggg.gamma_gg, ggq.gamma_gq):
+        with pytest.raises(NotImplementedError):
+            gamma_fn(N, 6, cache, variation)
 
 
 def test_non_singlet_reference_moments():
