@@ -1,6 +1,7 @@
 import math
 
 import numpy as np
+import yaml
 
 from ekobox import cards, info_file
 
@@ -23,6 +24,14 @@ def test_build():
     np.testing.assert_allclose(info["QMin"], math.sqrt(op.mu2grid[0]), rtol=1e-5)
     assert info["XMin"] == op.xgrid.raw[0]
     assert info["XMax"] == op.xgrid.raw[-1] == 1.0
+
+
+def test_build_numpy_scalars():
+    """NumPy scalars in the cards should not end up in the info file."""
+    op = cards.example.operator()
+    op.mugrid = [(np.float64(10.0), np.int64(5))]
+    info = info_file.build(cards.example.theory(), op, 1, info_update={})
+    assert yaml.safe_load(yaml.safe_dump(info)) == info
 
 
 def test_build_alphas_good():

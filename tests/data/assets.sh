@@ -13,6 +13,8 @@ curl -s -C - -o "./${PYDATADIR}v1-0.13.tar" "${URL}v1-0.13.tar"
 curl -s -C - -o "./${PYDATADIR}v1-0.14.tar" "${URL}v1-0.14.tar"
 curl -s -C - -o "./${PYDATADIR}v3.tar" "${URL}v3.tar"
 # expose to Rust
-if [ ! -f "./${RUSTDATADIR}v3.tar" ]; then
-    ln -s "./../../../../${PYDATADIR}v3.tar" "./${RUSTDATADIR}"
-fi
+for file in v1-0.13.tar v1-0.14.tar v3.tar; do
+    if [ ! -f "./${RUSTDATADIR}${file}" ]; then
+        ln -s "./../../../../${PYDATADIR}${file}" "./${RUSTDATADIR}"
+    fi
+done

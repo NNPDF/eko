@@ -34,7 +34,8 @@ def solve(theory: TheoryCard, operator: OperatorCard, path: Path):
             # flush the memory
             del eko.parts_matching[recipe]
 
-        for ep in operator.evolgrid:
+        # use the stored card, since the recipes are created from it
+        for ep in eko.operator_card.evolgrid:
             components = operators.retrieve(ep, eko)
             target = Target.from_ep(ep)
             eko.operators[target] = operators.join(components)

@@ -7,7 +7,7 @@ from eko.io import raw
 
 
 @pytest.fixture
-def tar(tmp_path):
+def sane_tar(tmp_path):
     tarpath = tmp_path / "eko.tar"
 
     myfile = tarfile.TarInfo(name="./ciao")
@@ -17,8 +17,14 @@ def tar(tmp_path):
     return tarpath
 
 
+def test_nopath(sane_tar, tmp_path):
+    os.chdir(tmp_path)
+    with tarfile.open(sane_tar) as taro:
+        raw.safe_extractall(taro)
+
+
 @pytest.fixture
-def malicious_tar(tmp_path):
+def malicious_tar_path_traversal(tmp_path):
     tarpath = tmp_path / "eko.tar"
 
     myfile = tarfile.TarInfo(name="/ciao")
@@ -28,13 +34,30 @@ def malicious_tar(tmp_path):
     return tarpath
 
 
-def test_nopath(tar, tmp_path):
-    os.chdir(tmp_path)
-    with tarfile.open(tar) as taro:
-        raw.safe_extractall(taro)
+def test_traversal(malicious_tar_path_traversal, tmp_path):
+    with (
+        tarfile.open(malicious_tar_path_traversal) as taro,
+        pytest.raises(tarfile.AbsolutePathError, match="ciao"),
+    ):
+        raw.safe_extractall(taro, path=tmp_path)
 
 
-def test_traversal(malicious_tar, tmp_path):
-    with tarfile.open(malicious_tar) as taro:
-        with pytest.raises(Exception, match="Path Traversal"):
-            raw.safe_extractall(taro, path=tmp_path)
+@pytest.fixture
+def malicious_tar_symlink(tmp_path):
+    tarpath = tmp_path / "eko.tar"
+    sympath = "blub.txt"
+    with tarfile.open(tarpath, "w") as tar:
+        link = tarfile.TarInfo("bla")
+        link.type = tarfile.SYMTYPE
+        link.linkname = sympath
+        tar.addfile(link)
+
+    return tarpath
+
+
+def test_symlink(malicious_tar_symlink, tmp_path):
+    with (
+        tarfile.open(malicious_tar_symlink) as taro,
+        pytest.raises(tarfile.AbsoluteLinkError, match="bla"),
+    ):
+        raw.safe_extractall(taro, path=tmp_path)

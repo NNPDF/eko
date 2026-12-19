@@ -11,8 +11,6 @@ from eko.runner import managed
 from . import apply, genpdf, info_file
 from .utils import regroup_evolgrid
 
-DEFAULT_NAME = "eko.tar"
-
 
 def evolve_pdfs(
     initial_PDF_list,
@@ -64,8 +62,8 @@ def evolve_pdfs(
     # update op and th cards
     if path is not None:
         eko_path = pathlib.Path(path)
-        if eko_path.is_dir():
-            eko_path = eko_path / DEFAULT_NAME
+        if not eko_path.is_file():
+            raise ValueError(f"'{eko_path}' is not a file or couldn't be found")
     else:
         if store_path is None:
             raise ValueError("'store_path' required if 'path' is not provided.")

@@ -7,6 +7,7 @@ from typing import Any, Dict
 import numpy as np
 
 from eko import couplings
+from eko.io.dictlike import raw_field
 from eko.io.runcards import OperatorCard, TheoryCard
 
 from .genpdf import load
@@ -62,7 +63,7 @@ def build(
     template_info["MTop"] = theory_card.heavy.masses.t.value
     # dump alphas
     template_info.update(build_alphas(theory_card, operators_card))
-    return template_info
+    return raw_field(template_info)
 
 
 def build_alphas(

@@ -12,7 +12,7 @@ mod aem2;
 pub(crate) mod as1;
 mod as1aem1;
 pub(crate) mod as2;
-mod as3;
+pub(crate) mod as3;
 mod as4;
 
 /// Compute the tower of the unpolarized, space-like non-singlet anomalous dimensions.

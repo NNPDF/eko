@@ -76,9 +76,9 @@ class InternalPaths:
 
     def bootstrap(self, theory: dict, operator: dict, metadata: dict):
         """Create directory structure."""
-        self.metadata.write_text(yaml.dump(metadata), encoding="utf-8")
-        self.theory_card.write_text(yaml.dump(theory), encoding="utf-8")
-        self.operator_card.write_text(yaml.dump(operator), encoding="utf-8")
+        self.metadata.write_text(yaml.safe_dump(metadata), encoding="utf-8")
+        self.theory_card.write_text(yaml.safe_dump(theory), encoding="utf-8")
+        self.operator_card.write_text(yaml.safe_dump(operator), encoding="utf-8")
         self.recipes.mkdir()
         self.recipes_matching.mkdir()
         self.parts.mkdir()

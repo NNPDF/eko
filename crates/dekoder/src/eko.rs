@@ -1,9 +1,9 @@
 //! Utilities for reading and writing an eko output.
-use std::fs::File;
-use std::fs::remove_dir_all;
-use std::io::BufWriter;
+use serde::{Deserialize, Deserializer};
+use std::ffi::OsStr;
+use std::fs::{File, remove_dir_all};
+use std::io::{BufWriter, Read};
 use std::path::PathBuf;
-use yaml_rust2::Yaml;
 
 use crate::{EKOError, Operator, Result};
 
@@ -11,8 +11,15 @@ use crate::{EKOError, Operator, Result};
 const EP_CMP_RTOL: f64 = 1e-5;
 /// Default abs. error for the float comparison inside `EvolutionPoint`.
 const EP_CMP_ATOL: f64 = 1e-3;
+/// Metadata file name.
+const METADATA_FILE: &str = "metadata.yaml";
+/// Theory card file name.
+const THEORY_FILE: &str = "theory.yaml";
+/// Operator card file name.
+const OPERATOR_FILE: &str = "operator.yaml";
 
 /// A reference point in the evolution atlas.
+#[derive(Deserialize)]
 pub struct EvolutionPoint {
     /// Evolution scale.
     pub scale: f64,
@@ -20,24 +27,83 @@ pub struct EvolutionPoint {
     pub nf: i64,
 }
 
-impl TryFrom<&Yaml> for EvolutionPoint {
-    type Error = EKOError;
+/// Metadata values stored in an EKO metadata card.
+pub struct Metadata {
+    /// Metadata schema version.
+    pub data_version: i64,
+    /// Evolution origin point as `(scale, number of flavors)`.
+    pub origin: EvolutionPoint,
+    /// EKO data version.
+    pub version: String,
+    /// The x-grid used by the EKO output.
+    pub xgrid: Vec<f64>,
+}
 
-    /// Load from yaml.
-    fn try_from(yml: &Yaml) -> Result<Self> {
-        // work around float representation
-        let scale = yml["scale"].as_f64();
-        let scale = match scale {
-            Some(scale) => scale,
-            None => yml["scale"].as_i64().ok_or(EKOError::KeyError(
-                "because failed to read scale as float from int".to_owned(),
-            ))? as f64,
-        };
-        let nf = yml["nf"]
-            .as_i64()
-            .ok_or(EKOError::KeyError("because failed to read nf".to_owned()))?;
-        Ok(Self { scale, nf })
+/// Raw metadata representation used to normalize legacy EKO schemas.
+#[derive(Deserialize)]
+struct RawMetadata {
+    data_version: i64,
+    #[serde(deserialize_with = "deserialize_evolution_point")]
+    origin: EvolutionPoint,
+    version: String,
+    xgrid: Option<Vec<f64>>,
+    bases: Option<RawBases>,
+}
+
+#[derive(Deserialize)]
+struct RawBases {
+    xgrid: Vec<f64>,
+}
+
+// Port of the `metadata.py` `from_raw` function.
+impl Metadata {
+    fn from_raw(mut raw: RawMetadata) -> Result<Self> {
+        if raw.data_version == 1 {
+            let mut version = raw.version.split('.');
+            let major = version.next();
+            let minor = version.next();
+
+            if major == Some("0") && minor == Some("13") {
+                update_metadata_v1(&mut raw);
+            } else if major == Some("0") && minor == Some("14") {
+                update_metadata_v2(&mut raw);
+            }
+        }
+
+        let xgrid = raw.xgrid.ok_or_else(|| {
+            EKOError::IOError(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "metadata is missing xgrid",
+            ))
+        })?;
+
+        Ok(Self {
+            data_version: raw.data_version,
+            origin: raw.origin,
+            version: raw.version,
+            xgrid,
+        })
     }
+}
+
+fn update_metadata_v1(raw: &mut RawMetadata) {
+    raw.data_version = 1;
+    raw.xgrid = raw.bases.take().map(|bases| bases.xgrid);
+}
+
+fn update_metadata_v2(raw: &mut RawMetadata) {
+    raw.data_version = 2;
+    raw.xgrid = raw.bases.take().map(|bases| bases.xgrid);
+}
+
+fn deserialize_evolution_point<'de, D>(
+    deserializer: D,
+) -> std::result::Result<EvolutionPoint, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let (scale, nf) = <(f64, i64)>::deserialize(deserializer)?;
+    Ok(EvolutionPoint { scale, nf })
 }
 
 /// Reimplementation of [`np.isclose`](https://numpy.org/doc/stable/reference/generated/numpy.isclose.html#numpy-isclose).
@@ -129,5 +195,65 @@ impl EKO {
     pub fn load_operator(&self, ep: &EvolutionPoint) -> Result<Operator> {
         self.assert_working_dir()?;
         self.operators.load(ep)
+    }
+
+    /// Read metadata and cards from `src`.
+    /// The function avoids extracting the (large) operators.
+    /// Returns `(metadata, theory, operator)`, with metadata deserialized.
+    pub fn read_eko_cards(src: PathBuf) -> Result<(Metadata, String, String)> {
+        let mut ar = tar::Archive::new(File::open(src)?);
+
+        let mut metadata: Option<Metadata> = None;
+        let mut theory: Option<String> = None;
+        let mut operator: Option<String> = None;
+
+        for entry in ar.entries()? {
+            let mut entry = entry?;
+            // get the file name (last component of the path)
+            let card = {
+                let path = entry.path()?;
+                let name = match path.file_name() {
+                    Some(n) => n,
+                    None => continue,
+                };
+
+                if name == OsStr::new(METADATA_FILE) {
+                    0
+                } else if name == OsStr::new(THEORY_FILE) {
+                    1
+                } else if name == OsStr::new(OPERATOR_FILE) {
+                    2
+                } else {
+                    continue;
+                }
+            };
+
+            let mut contents = String::new();
+            entry.read_to_string(&mut contents)?;
+
+            if card == 0 {
+                let raw: RawMetadata = yaml_serde::from_str(&contents)?;
+                metadata = Some(Metadata::from_raw(raw)?);
+            } else if card == 1 {
+                theory = Some(contents);
+            } else {
+                operator = Some(contents);
+            }
+        }
+
+        Ok((
+            metadata.ok_or(std::io::Error::new(
+                std::io::ErrorKind::NotFound,
+                format!("{METADATA_FILE} not found"),
+            ))?,
+            theory.ok_or(std::io::Error::new(
+                std::io::ErrorKind::NotFound,
+                format!("{THEORY_FILE} not found"),
+            ))?,
+            operator.ok_or(std::io::Error::new(
+                std::io::ErrorKind::NotFound,
+                format!("{OPERATOR_FILE} not found"),
+            ))?,
+        ))
     }
 }

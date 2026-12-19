@@ -7,14 +7,7 @@ name = "eko"
 version = "0.0.0"
 description = "Evolution Kernel Operators"
 readme = "README.md"
-authors = [
-  "A. Barontini <andrea.barontini@mi.infn.it>",
-  "A. Candido <alessandro.candido@mi.infn.it>",
-  "F. Hekhorn <felix.hekhorn@mi.infn.it>",
-  "N. Laurenti <niccolo.laurenti@mi.infn.it>",
-  "G. Magni <gmagni@nikhef.nl>",
-  "T. Sharma <tanishq.sharma@alumni.cern>",
-]
+authors = ["EKO team"]
 classifiers = [
   "Programming Language :: Python",
   "Programming Language :: Python :: 3",
@@ -48,7 +41,7 @@ lz4 = "^4.0.2"
 numba = ">=0.65.0"
 packaging = "^24.1"
 # ekomark
-banana-hep = { version = "^0.6.16", optional = true }
+banana-hep = { version = "^0.6.18", optional = true }
 sqlalchemy = { version = "^1.4.21", optional = true }
 pandas = { version = "^2.1.4", optional = true }
 matplotlib = { version = "^3.5.1", optional = true }
@@ -73,7 +66,7 @@ optional = true
 pytest = ">=7.1.3,<10.0.0"
 pytest-cov = "4.0.0"
 pytest-env = "^0.6.2"
-pylint = "^3.1.0"
+pylint = "^4.0.9"
 
 [tool.poetry.group.dev.dependencies]
 pdbpp = "^0.11.6"
@@ -95,8 +88,16 @@ dirty = true
 format-jinja = "{% if distance == 0 %}{{ base }}{% else %}0.0.0-post.{{ distance }}+{{ commit }}{% endif %}"
 
 [tool.poetry-dynamic-versioning.substitution]
-files = ["src/eko/version.py", "src/ekomark/version.py", "src/ekobox/version.py"]
-folders = [{path = "src/eko"}, {path = "src/ekomark"}, {path = "src/ekobox"}]
+files = [
+  "src/eko/version.py",
+  "src/ekomark/version.py",
+  "src/ekobox/version.py",
+]
+folders = [
+  { path = "src/eko" },
+  { path = "src/ekomark" },
+  { path = "src/ekobox" },
+]
 
 [tool.poetry-dynamic-versioning.files."src/eko/version.py"]
 persistent-substitution = true
@@ -153,7 +154,7 @@ rdocs-clean = "rm -rf target/doc/"
 rtest = "cargo test --workspace"
 fmtcheck = "cargo fmt --all -- --check"
 clippy = "cargo clippy --no-deps"
-rbib = { "shell" = "python crates/make_bib.py > crates/ekore/src/bib.rs" }
+rbib = { "shell" = "python crates/make_bib.py" }
 build-capi = "cargo cinstall --release --library-type cdylib -p ekore_capi --destdir=./crates/ekore_capi/dist --prefix=/ --libdir=/lib --includedir=/include"
 ctest = "./crates/ekore_capi/tests/run_tests.sh"
 build-pyapi = "maturin develop --release --manifest-path crates/ekore_py/Cargo.toml"
@@ -209,33 +210,33 @@ convention = "numpy"
 [tool.ruff]
 # Exclude a variety of commonly ignored directories.
 exclude = [
-    ".bzr",
-    ".direnv",
-    ".eggs",
-    ".git",
-    ".git-rewrite",
-    ".hg",
-    ".ipynb_checkpoints",
-    ".mypy_cache",
-    ".nox",
-    ".pants.d",
-    ".pyenv",
-    ".pytest_cache",
-    ".pytype",
-    ".ruff_cache",
-    ".svn",
-    ".tox",
-    ".venv",
-    ".vscode",
-    "__pypackages__",
-    "_build",
-    "buck-out",
-    "build",
-    "dist",
-    "node_modules",
-    "site-packages",
-    "venv",
-    "extras/"
+  ".bzr",
+  ".direnv",
+  ".eggs",
+  ".git",
+  ".git-rewrite",
+  ".hg",
+  ".ipynb_checkpoints",
+  ".mypy_cache",
+  ".nox",
+  ".pants.d",
+  ".pyenv",
+  ".pytest_cache",
+  ".pytype",
+  ".ruff_cache",
+  ".svn",
+  ".tox",
+  ".venv",
+  ".vscode",
+  "__pypackages__",
+  "_build",
+  "buck-out",
+  "build",
+  "dist",
+  "node_modules",
+  "site-packages",
+  "venv",
+  "extras/",
 ]
 
 [tool.ruff.format]
