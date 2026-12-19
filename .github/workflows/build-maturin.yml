@@ -1,4 +1,4 @@
-#This file contains the build code for release-ekors.yml and release-pyapi.yml
+#This file contains the shared build code for release-ekors.yml and release-pyapi.yml
 
 name: Build Maturin wheels
 #the differences are small enought to be inputs
@@ -100,7 +100,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ vars.PYTHON_VERSION_WORKFLOWS }}
-      - name: Install  #we should install rust for both ekore and pyapi
+      - name: Install Rust #we should install rust for both ekore and pyapi
         uses: dtolnay/rust-toolchain@stable
       - name: Build wheels
         uses: PyO3/maturin-action@v1
