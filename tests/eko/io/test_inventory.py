@@ -2,6 +2,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import pytest
+import yaml
 
 from eko.io import access, inventory, items
 
@@ -91,6 +92,19 @@ def test_contentfull(tmp_path):
     assert two not in ir
     with pytest.raises(inventory.LookupError):
         ir[two]
+
+
+def test_header_dump(tmp_path):
+    acw = inventory.AccessConfigs(tmp_path, False, True)
+    iw = inventory.Inventory(tmp_path, acw, FakeH, contentless=True, name="Bla")
+    iw[FakeH(np.int64(1))] = None
+    # what can not be read back should not be written in the first place
+    with pytest.raises(yaml.representer.RepresenterError):
+        iw[FakeH(object())] = None
+    # let's actually read from disk
+    iw.cache.clear()
+    ~iw
+    assert list(iw) == [FakeH(1)]
 
 
 def test_fs(tmp_path):

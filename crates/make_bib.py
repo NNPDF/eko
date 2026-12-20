@@ -98,7 +98,9 @@ def generate_bib_module(bib_path: pathlib.Path) -> str:
 
 def main():
     """Main entrypoint."""
-    parser = argparse.ArgumentParser(description="Parse bibtex file(s) to rust crate(s)")
+    parser = argparse.ArgumentParser(
+        description="Parse bibtex file(s) to rust crate(s)"
+    )
     parser.add_argument(
         "crate",
         nargs="?",
@@ -123,7 +125,9 @@ def main():
         targets = [crate_dir]
     else:
         # Find all crates with refs.bib
-        targets = sorted([d for d in HERE.iterdir() if d.is_dir() and (d / BIB_FILE).is_file()])
+        targets = sorted(
+            [d for d in HERE.iterdir() if d.is_dir() and (d / BIB_FILE).is_file()]
+        )
 
     if not targets:
         print(f"No crates with {BIB_FILE} found.", file=sys.stderr)

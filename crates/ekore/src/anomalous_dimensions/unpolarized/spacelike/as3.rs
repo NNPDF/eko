@@ -10,7 +10,7 @@ use crate::harmonics::cache::{Cache, K};
 /// Compute the valence-like non-singlet anomalous dimension.
 ///
 /// Implements Eq. (3.8) of [\[Moch:2004pa\]][crate::bib::Moch2004pa].
-pub(super) fn gamma_nsm(c: &mut Cache, nf: u8) -> Complex<f64> {
+pub(crate) fn gamma_nsm(c: &mut Cache, nf: u8) -> Complex<f64> {
     let N = c.n();
     let S1 = c.get(K::S1);
     let S2 = c.get(K::S2);
@@ -67,7 +67,7 @@ pub(super) fn gamma_nsm(c: &mut Cache, nf: u8) -> Complex<f64> {
 /// Compute the singlet-like non-singlet anomalous dimension.
 ///
 /// Implements Eq. (3.7) of [\[Moch:2004pa\]][crate::bib::Moch2004pa].
-pub(super) fn gamma_nsp(c: &mut Cache, nf: u8) -> Complex<f64> {
+pub(crate) fn gamma_nsp(c: &mut Cache, nf: u8) -> Complex<f64> {
     let N = c.n();
     let S1 = c.get(K::S1);
     let S2 = c.get(K::S2);

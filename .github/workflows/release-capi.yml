@@ -68,7 +68,7 @@ jobs:
           poetry install --only version
           poe bump-version
       - name: Upload patched Cargo files
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: patched-cargo
           path: |
@@ -94,7 +94,7 @@ jobs:
         with:
           ref: ${{ github.event.inputs.tag || github.ref }}
       - name: Download patched Cargo files
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: patched-cargo
           path: .
@@ -118,7 +118,7 @@ jobs:
           tar -C crates/ekore_capi/dist -czf "$archive" .
           echo "archive=$archive" >> "$GITHUB_OUTPUT"
       - name: Upload archive
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ekore_capi-${{ matrix.platform.name }}
           path: ${{ steps.package.outputs.archive }}
@@ -130,7 +130,7 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/') || github.event.inputs.tag != ''
     steps:
       - name: Download archives
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: ekore_capi-*
           merge-multiple: true
