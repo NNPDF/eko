@@ -45,7 +45,7 @@ def test_momentum_conservation():
     # total
     np.testing.assert_allclose(
         g_singlet[:, 0, 0] + g_singlet[:, 1, 0],
-        [0.053441, 0.225674, -0.118792],
+        [0.040173, 0.260616, -0.180270],
         atol=2e-5,
     )
     np.testing.assert_allclose(
@@ -170,11 +170,13 @@ def test_vogt_parametriztions():
     for N in [2, 4, 6, 8, 10, 12, 14, 16, 18, 20]:
         cache = h.cache.reset()
         for variation in [0, 1, 2]:
-            for nf in [3, 4, 5]:
+            for nf in [3, 4, 5, 6]:
                 np.testing.assert_allclose(
                     gps.gamma_ps(N, nf, cache, variation),
                     qq3ps_moment(N, nf),
                     rtol=4e-4,
+                    # large cancellations for nf=6 at N=10
+                    atol=3e-3,
                 )
                 np.testing.assert_allclose(
                     gqg.gamma_qg(N, nf, cache, variation),
@@ -191,13 +193,13 @@ def test_vogt_parametriztions():
                         ggq.gamma_gq(N, nf, cache, variation),
                         gq3_moment(N, nf),
                         rtol=4e-4,
+                        # large cancellations for nf=6 at N=6
+                        atol=1e-1,
                     )
 
-    with pytest.raises(NotImplementedError):
-        gps.gamma_ps(N, 6, cache, variation)
-        gqg.gamma_qg(N, 6, cache, variation)
-        ggg.gamma_gg(N, 6, cache, variation)
-        ggq.gamma_gq(N, 6, cache, variation)
+    for gamma in [gps.gamma_ps, gqg.gamma_qg, ggg.gamma_gg, ggq.gamma_gq]:
+        with pytest.raises(NotImplementedError):
+            gamma(N, 7, cache, variation)
 
 
 def test_non_singlet_reference_moments():
@@ -261,12 +263,30 @@ def test_singlet_reference_moments():
         )
 
 
-def test_gamma_ps_extrapolation():
-    # Test the prediction of N=22 wrt to :cite:`Falcioni:2023luc`
-    n22_ref = [6.2478570, 10.5202730, 15.6913948]
+def test_n22_moments():
+    # Compare the predictions at N=22 with the exact values,
+    # Eq. (2) of arXiv:2512.10783
+    def n22_ref(nf):
+        return {
+            gps.gamma_ps: 0.204844770 * nf + 0.684781327 * nf**2 - 0.01961886 * nf**3,
+            gqg.gamma_qg: 28.76421340 * nf - 104.4064881 * nf**2 - 2.04024428 * nf**3,
+            ggq.gamma_gq: -959.9575206
+            + 90.51612567 * nf
+            + 2.269130110 * nf**2
+            + 0.19217592 * nf**3,
+            ggg.gamma_gg: 93601.65380
+            - 27096.89412 * nf
+            + 1218.733574 * nf**2
+            + 26.3290244 * nf**3,
+        }
+
     N = 22
-    sx_cache = h.cache.reset()
-    my_res = []
-    for nf in [3, 4, 5]:
-        my_res.append(gps.gamma_ps(N, nf, sx_cache, 0))
-    np.testing.assert_allclose(my_res, n22_ref, rtol=3e-5)
+    for nf in [3, 4, 5, 6]:
+        for gamma, ref in n22_ref(nf).items():
+            for variation in [0, 1, 2]:
+                sx_cache = h.cache.reset()
+                np.testing.assert_allclose(
+                    gamma(N, nf, sx_cache, variation),
+                    ref,
+                    rtol=4e-5 if variation == 0 else 2e-4,
+                )
