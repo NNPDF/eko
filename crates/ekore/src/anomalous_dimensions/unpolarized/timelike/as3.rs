@@ -205,7 +205,7 @@ pub(super) fn gamma_nsp(c: &mut Cache, nf: u8) -> Complex<f64> {
     -(PP2 + nf.powi(2) * b.pf2())
 }
 
-/// Compute the |NNLO| non-singlet negative anomalous dimension.
+/// Compute the |NNLO| valence-like non-singlet anomalous dimension.
 ///
 /// Implements Eq. (16) of [\[Mitov:2006ic\]][crate::bib::Mitov2006ic] via the
 /// N-space translation from A. Vogt.

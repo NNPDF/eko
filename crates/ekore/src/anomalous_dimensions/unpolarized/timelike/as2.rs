@@ -75,7 +75,7 @@ pub(super) fn gamma_nsp(c: &mut Cache, nf: u8) -> Complex<f64> {
     -result
 }
 
-/// Compute the |NLO| non-singlet negative anomalous dimension.
+/// Compute the |NLO| valence-like non-singlet anomalous dimension.
 ///
 /// Based on [\[Gluck:1992zx\]][crate::bib::Gluck1992zx].
 pub(super) fn gamma_nsm(c: &mut Cache, nf: u8) -> Complex<f64> {
