@@ -26,6 +26,7 @@
 //! Every function lives in a submodule named `<family>_<sector>`:
 //!
 //! * `ad_us` - **a**nomalous **d**imensions, **u**npolarized, **s**pace-like
+//! * `ad_ut` - **a**nomalous **d**imensions, **u**npolarized, **t**ime-like
 //! * `ad_ps` - **a**nomalous **d**imensions, **p**olarized, **s**pace-like
 //! * `ome_us` - **o**perator **m**atrix **e**lements, **u**npolarized, **s**pace-like
 //!
@@ -48,6 +49,7 @@ mod macros;
 
 pub mod ad_ps;
 pub mod ad_us;
+pub mod ad_ut;
 pub mod cache;
 pub mod constants;
 pub mod ome_us;
@@ -93,6 +95,15 @@ mod ekore_rs {
         py.import("sys")?
             .getattr("modules")?
             .set_item("ekore_rs.ad_us", &ad_us_mod)?;
+
+        // ad_ut submodule
+        let ad_ut_mod = PyModule::new(py, "ad_ut")?;
+        crate::ad_ut::register(&ad_ut_mod)?;
+        m.add_submodule(&ad_ut_mod)?;
+        // for `from ekore_rs.ad_ut import X` to work:
+        py.import("sys")?
+            .getattr("modules")?
+            .set_item("ekore_rs.ad_ut", &ad_ut_mod)?;
 
         // ome_us submodule
         let ome_us_mod = PyModule::new(py, "ome_us")?;

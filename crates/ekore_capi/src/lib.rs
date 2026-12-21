@@ -69,6 +69,7 @@
 //! that same `<family>_<sector>_` string:
 //!
 //! * [`ad_us`] - **a**nomalous **d**imensions, **u**npolarized, **s**pace-like
+//! * [`ad_ut`] - **a**nomalous **d**imensions, **u**npolarized, **t**ime-like
 //! * [`ad_ps`] - **a**nomalous **d**imensions, **p**olarized, **s**pace-like
 //! * [`ome_us`] - **o**perator **m**atrix **e**lements, **u**npolarized, **s**pace-like
 //!
@@ -96,6 +97,7 @@ mod macros;
 
 pub mod ad_ps;
 pub mod ad_us;
+pub mod ad_ut;
 pub mod ome_us;
 
 use ekore::harmonics::cache::Cache as EkoreCache;

@@ -11,7 +11,7 @@ from ....harmonics import cache as c
 
 @nb.njit(cache=True)
 def gamma_nsp(N, nf, cache):
-    r"""Compute the |NNLO| non-singlet positive anomalous dimension.
+    r"""Compute the |NNLO| singlet-like non-singlet anomalous dimension.
 
     Implements :eqref:`15` from  :cite:`Mitov:2006ic` via the
     N-space translation from A. Vogt.
@@ -28,7 +28,7 @@ def gamma_nsp(N, nf, cache):
     Returns
     -------
     complex
-        NNLO non-singlet positive anomalous dimension
+        NNLO singlet-like non-singlet anomalous dimension
         :math:`\gamma_{ns,+}^{(2)}(N)`
     """
     NI = 1 / N
@@ -116,7 +116,7 @@ def gamma_nsp(N, nf, cache):
 
 @nb.njit(cache=True)
 def gamma_nsm(N, nf, cache):
-    r"""Compute the |NNLO| non-singlet negative anomalous dimension.
+    r"""Compute the |NNLO| valence-like non-singlet anomalous dimension.
 
     Implements :eqref:`16` from  :cite:`Mitov:2006ic` via the
     N-space translation from A. Vogt.
@@ -133,7 +133,7 @@ def gamma_nsm(N, nf, cache):
     Returns
     -------
     complex
-        NNLO non-singlet negative anomalous dimension
+        NNLO valence-like non-singlet anomalous dimension
         :math:`\gamma_{ns,-}^{(2)}(N)`
     """
     NI = 1 / N
