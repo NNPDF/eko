@@ -161,12 +161,28 @@ impl EKO {
         let dst_file = File::create(dst)?;
         let dst_file = BufWriter::with_capacity(TAR_WRITER_CAPACITY, dst_file);
         let mut ar = tar::Builder::new(dst_file);
+        ar.follow_symlinks(false);
         // do it!
         Ok(ar.append_dir_all(".", &self.path)?)
     }
 
     /// Extract tar file from `src` to `dst`.
     pub fn extract(src: PathBuf, dst: PathBuf) -> Result<Self> {
+        let mut ar = tar::Archive::new(File::open(&src)?);
+        for entry in ar.entries()? {
+            let entry = entry?;
+            let entry_type = entry.header().entry_type();
+            if entry_type.is_symlink() || entry_type.is_hard_link() {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::InvalidData,
+                    format!(
+                        "Links are not allowed in tar archive: {}",
+                        entry.path()?.display()
+                    ),
+                )
+                .into());
+            }
+        }
         let mut ar = tar::Archive::new(File::open(src)?);
         ar.unpack(&dst)?;
         Self::load_opened(dst)

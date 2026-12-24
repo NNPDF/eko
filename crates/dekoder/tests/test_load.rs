@@ -111,3 +111,112 @@ fn read_eko_cards() {
         assert!(!operator.is_empty());
     }
 }
+
+#[cfg(unix)]
+#[test]
+fn extract_rejects_symlink() {
+    use std::fs::File;
+
+    let parent = assert_fs::TempDir::new().unwrap();
+    let secret_dir = parent.child("secret");
+    secret_dir.create_dir_all().unwrap();
+    let sentinel = secret_dir.child("sentinel.txt");
+    sentinel.write_str("secret-sentinel-data").unwrap();
+
+    let tar_path = parent.child("symlink_eko.tar");
+    {
+        let mut ar = tar::Builder::new(File::create(tar_path.path()).unwrap());
+
+        let metadata = b"data_version: 3\norigin:\n  - 2.0\n  - 4\nversion: \"0.15.1\"\nxgrid:\n  - 0.1\n  - 1.0\n";
+        let mut meta_header = tar::Header::new_gnu();
+        meta_header.set_size(metadata.len() as u64);
+        meta_header.set_mode(0o644);
+        meta_header.set_cksum();
+        ar.append_data(&mut meta_header, "metadata.yaml", &metadata[..])
+            .unwrap();
+
+        let mut dir_header = tar::Header::new_gnu();
+        dir_header.set_entry_type(tar::EntryType::Directory);
+        dir_header.set_size(0);
+        dir_header.set_mode(0o755);
+        dir_header.set_cksum();
+        ar.append_data(&mut dir_header, "operators", std::io::empty())
+            .unwrap();
+
+        let mut link_header = tar::Header::new_gnu();
+        link_header.set_entry_type(tar::EntryType::Symlink);
+        link_header.set_size(0);
+        link_header.set_mode(0o777);
+        link_header.set_cksum();
+        ar.append_link(&mut link_header, "external_link", "../secret")
+            .unwrap();
+
+        ar.finish().unwrap();
+    }
+
+    let dst = parent.child("extract_dst");
+    dst.create_dir_all().unwrap();
+    let res = EKO::extract(tar_path.path().to_path_buf(), dst.path().to_path_buf());
+    assert!(
+        res.is_err(),
+        "EKO::extract should reject archives containing symlinks"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn write_does_not_embed_external_symlink_target() {
+    use std::ffi::OsStr;
+    use std::fs::File;
+    use std::io::Read;
+    use std::os::unix::fs::symlink;
+
+    let sentinel_contents = "secret-sentinel-data";
+    let external_dir = assert_fs::TempDir::new().unwrap();
+    let sentinel = external_dir.child("sentinel.txt");
+    sentinel.write_str(sentinel_contents).unwrap();
+
+    let src = test_data_path("v3.tar");
+    let dst = assert_fs::TempDir::new().unwrap();
+    let eko = EKO::extract(src, dst.path().to_path_buf()).unwrap();
+
+    let link_path = dst.child("external_link");
+    symlink(external_dir.path(), link_path.path()).unwrap();
+
+    let out_tar = assert_fs::NamedTempFile::new("write_symlink_test.tar").unwrap();
+    eko.write(out_tar.path().to_path_buf()).unwrap();
+
+    let mut found_symlink = false;
+    let mut ar = tar::Archive::new(File::open(out_tar.path()).unwrap());
+    for entry in ar.entries().unwrap() {
+        let mut entry = entry.unwrap();
+        let entry_path = entry.path().unwrap().into_owned();
+        if entry_path.file_name() == Some(OsStr::new("external_link")) {
+            assert!(
+                entry.header().entry_type().is_symlink(),
+                "external_link should be stored as a symlink entry, got {:?}",
+                entry.header().entry_type()
+            );
+            found_symlink = true;
+        }
+        assert!(
+            !entry_path.ends_with("sentinel.txt"),
+            "EKO::write should not embed external sentinel file via symlink at {:?}",
+            entry_path
+        );
+        if entry.header().entry_type().is_file() {
+            let mut buf = Vec::new();
+            entry.read_to_end(&mut buf).unwrap();
+            assert!(
+                !buf.windows(sentinel_contents.len())
+                    .any(|w| w == sentinel_contents.as_bytes()),
+                "EKO::write embedded sentinel contents in {:?}",
+                entry_path
+            );
+        }
+    }
+    assert!(
+        found_symlink,
+        "output archive should preserve the external_link entry as a symlink"
+    );
+}
