@@ -89,6 +89,12 @@ class TestOpMember:
         assert_almost_equal(d.value, mb @ ma)
         assert_almost_equal(d.error, np.abs(mbe @ ma) + np.abs(mb @ mae))
         assert c != d
+        # errors do not cancel
+        e = OpMember([[1.0, -1.0]], [[0.0, 0.0]]) @ OpMember(
+            [[1.0], [1.0]], [[1.0], [1.0]]
+        )
+        assert_almost_equal(e.value, [[0.0]])
+        assert_almost_equal(e.error, [[2.0]])
 
     def test_mul(self):
         a, ma, mae = self._mkOM()
