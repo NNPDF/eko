@@ -23,6 +23,7 @@ Items without prefix refer to a global change.
 - py: Speed up the iterated singlet solution and the joining of operators
 
 ### Fixed
+- py: Refuse small-x resummation for unavailable configurations (polarized, time-like, LO, non-exact backward matching, $\alpha_s$ or $n_f$ outside the HELLN tables) instead of terminating, hanging or ignoring it
 - py: Propagate integration errors with the absolute value of the weights in all rotations and products of operators and in the application to PDFs, they could become negative. Errors no longer cancel, so they are in general larger than before
 - py: Fix the order of the operators in `ekobox.utils.ekos_product`: the initial EKO now acts before the final one
 - Improve tar extraction method. Thank you Dilanka Kaushal Hewage (@r3vpwnx). ([#599](https://github.com/NNPDF/eko/pull/599))

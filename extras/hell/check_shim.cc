@@ -13,6 +13,7 @@ int hell_shim_load(const char*, int, int);
 int hell_shim_init_nf(int);
 int hell_shim_dp(int, double, double, double);
 double hell_shim_get(int, int);
+double hell_shim_alphas_limit(int);
 }
 
 int main(int argc, char** argv) {
@@ -40,6 +41,12 @@ int main(int argc, char** argv) {
         HELLN::HELLNnf ref(nf, HELLN::NLL, data);
         std::vector<double> as;
         ref.GetAvailableAlphas(as);
+        if (hell_shim_alphas_limit(0) != as.front() || hell_shim_alphas_limit(1) != as.back() ||
+            hell_shim_dp(2, 0.999 * as.front(), 0.9, 0.5) == 0 ||
+            hell_shim_dp(2, 1.001 * as.back(), 0.9, 0.5) == 0) {
+          std::printf("wrong limits in alpha_s for nf=%d\n", nf);
+          return 1;
+        }
         for (int i = 0; i < 60; i++) {
           // points on the Talbot path used by eko, N - 1
           const double logx = -20. * uni(gen), theta = 0.9 * M_PI * uni(gen) + 1e-3;

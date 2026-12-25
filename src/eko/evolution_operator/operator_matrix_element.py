@@ -9,7 +9,6 @@ from typing import Optional
 import numpy as np
 
 from .. import basis_rotation as br
-from .. import hell
 from .. import scale_variations as sv
 from ..io.types import InversionMethod
 from ..matchings import Segment
@@ -89,6 +88,17 @@ class OperatorMatrixElement(Operator):
         is_msbar: bool,
     ):
         super().__init__(config, managers, Segment(q2, q2, nf))
+        if (
+            is_backward
+            and config.get("smallx_res")
+            and config["backward_inversion"] is not InversionMethod.EXACT
+        ):
+            # expanded: not possible for an all-order correction; None: would
+            # silently apply the forward matching
+            raise NotImplementedError(
+                "small-x resummation requires inversion_method = exact "
+                "for backward matching"
+            )
         self.backward_method = matching_method(
             config["backward_inversion"] if is_backward else None
         )
@@ -173,7 +183,7 @@ class OperatorMatrixElement(Operator):
             # NOTE (HELL): resummed matching functions switch, driven by
             # the theory card via the inherited use_hell property (see
             # eko.hell and the hook in quad_ker_ome).
-            use_hell=self.use_hell,
+            use_hell=self.hell_switch,
         )
 
     @staticmethod
@@ -193,6 +203,11 @@ class OperatorMatrixElement(Operator):
         for label in self.labels:
             paths.setdefault(label[0] in SINGLET_PIDS, [[]])[0].append(label)
         return paths
+
+    @property
+    def hell_couplings(self):
+        r"""Values of :math:`a_s` at which |HELL| is going to be evaluated."""
+        return np.array([self.a_s])
 
     @property
     def a_s(self):

@@ -19,7 +19,7 @@ $CXX -O2 -std=c++11 "$HERE/check_shim.cc" -I"$HELLN_DIR/include" \
 
 # incompatible or broken tables have to be refused
 TABLE="NLL/$(ls "$HELLN_DIR/data/NLL" | grep _nf4_ | sed -n 5p)"
-for BROKEN in version truncated missing; do
+for BROKEN in version truncated missing index; do
   rm -rf "$TMP/data"
   cp -r "$HELLN_DIR/data" "$TMP/data"
   chmod -R u+w "$TMP/data"
@@ -27,6 +27,7 @@ for BROKEN in version truncated missing; do
     version) sed -i '1s/.*/HELLN_0_0/' "$TMP/data/$TABLE" ;;
     truncated) sed -i '$d' "$TMP/data/$TABLE" ;;
     missing) rm "$TMP/data/$TABLE" ;;
+    index) TABLE=NLL_nf4.info; rm "$TMP/data/$TABLE" ;;
   esac
   if "$TMP/check_shim" "$TMP/data" --reject 2> "$TMP/log" && grep -q "$TABLE" "$TMP/log"; then
     echo "table rejected as expected: $BROKEN"

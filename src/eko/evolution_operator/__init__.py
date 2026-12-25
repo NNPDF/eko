@@ -113,15 +113,34 @@ class Operator(sv.ScaleVariationModeMixin):
         """Whether small-x (|NLL|) resummation via |HELL| is requested.
 
         Driven by the theory card (``theory.smallx_res``); raises when the
-        card requests resummation but the :mod:`eko.hell` bridge has not
-        been configured in this process.
+        card requests a configuration which is not available or when the
+        :mod:`eko.hell` bridge has not been configured in this process.
         """
-        smallx = self.config.get("smallx_res", 0)
-        if smallx and not hell.is_active():
+        if not hell.check_settings(
+            self.config.get("smallx_res", 0),
+            self.config["order"],
+            self.config["polarized"],
+            self.config["time_like"],
+        ):
+            return False
+        if not hell.is_active():
             raise RuntimeError(
                 "theory.smallx_res > 0 requires eko.hell.configure(...) before running"
             )
-        return bool(smallx)
+        return True
+
+    @property
+    def hell_switch(self):
+        """Resummation switch for the kernels: True or None, see :mod:`eko.hell`."""
+        return True if self.use_hell else None
+
+    @property
+    def hell_couplings(self):
+        r"""Values of :math:`a_s` at which |HELL| is going to be evaluated."""
+        if self.order[1] > 0:
+            return self.a_half_list[:, 0]
+        a_steps = np.geomspace(*self.a_s, 1 + self.config["ev_op_iterations"])
+        return (a_steps[1:] + a_steps[:-1]) / 2.0
 
     @property
     def n_pools(self):
@@ -305,7 +324,7 @@ class Operator(sv.ScaleVariationModeMixin):
             # NOTE (HELL): small-x resummation switch, driven by the
             # theory card (theory.smallx_res); the use_hell property also
             # verifies that the eko.hell bridge has been configured.
-            use_hell=self.use_hell,
+            use_hell=self.hell_switch,
         )
 
     def initialize_op_members(self):
@@ -542,8 +561,10 @@ class Operator(sv.ScaleVariationModeMixin):
         # matching operator self.nf is the number of flavours below the
         # threshold, which is the correct table both for the last
         # evolution segment and for the resummed matching functions.
-        if self.use_hell:
+        use_hell = self.use_hell
+        if use_hell:
             hell.init_nf(self.nf)
+            hell.check_couplings(self.nf, self.hell_couplings)
 
         # compile (or load) the kernels only once, before the pool forks; the
         # second last point is cheap and has all sectors
@@ -556,7 +577,9 @@ class Operator(sv.ScaleVariationModeMixin):
         if self.n_pools == 1:
             res = map(*args)
         else:
-            with Pool(self.n_pools) as pool:
+            # workers which are not forked do not inherit the bridge
+            init = (hell.init_worker, hell.worker_args(self.nf)) if use_hell else ()
+            with Pool(self.n_pools, *init) as pool:
                 res = pool.map(*args)
 
         # collect results

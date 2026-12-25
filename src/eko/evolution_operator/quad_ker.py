@@ -290,8 +290,7 @@ class QuadKerBase:
 
 
 # NOTE (HELL): caching stays ON -- the small-x bridge uses numba
-# ExternalFunction symbols, which are cache-compatible (see eko/hell.py,
-# including the cache-consistency caveat).
+# ExternalFunction symbols, which are cache-compatible (see eko/hell.py).
 @nb.njit(cache=True)
 def quad_ker_ad(
     u,
@@ -317,7 +316,7 @@ def quad_ker_ad(
     is_polarized,
     is_time_like,
     use_fhmruvv,
-    use_hell=False,
+    use_hell=None,
 ):
     """Raw evolution kernel inside quad.
 
@@ -742,7 +741,7 @@ def quad_ker_qed(
     is_threshold,
     n3lo_ad_variation,
     use_fhmruvv,
-    use_hell=False,
+    use_hell=None,
 ):
     """Raw evolution kernel inside quad.
 
@@ -890,7 +889,7 @@ def quad_ker_ome(
     is_msbar,
     is_polarized,
     is_time_like,
-    use_hell=False,
+    use_hell=None,
 ):
     r"""Raw kernel inside quad.
 
@@ -1017,44 +1016,47 @@ def ome_matrix(
     #  * the resummed expressions hold at the matching scale equal to
     #    the heavy-quark mass (L = 0) and for FORWARD matching only --
     #    other configurations raise.
-    if use_hell and (ker_base.is_singlet or ker_base.is_QEDsinglet):
-        if L != 0.0:
-            # The HELLN tables provide DeltaK at the matching scale equal
-            # to the heavy-quark mass only.  For muF != mh the resummed
-            # matching is well-defined but has to be built by operator
-            # composition (matching at mh + resummed evolution mh -> muF),
-            # which belongs at the runner level, not inside this
-            # integrand -- see the interface notes.
-            raise NotImplementedError(
-                "resummed matching functions are only available at muF = mh (L = 0)"
+    if use_hell is not None:
+        if use_hell and (ker_base.is_singlet or ker_base.is_QEDsinglet):
+            if L != 0.0:
+                # The HELLN tables provide DeltaK at the matching scale equal
+                # to the heavy-quark mass only.  For muF != mh the resummed
+                # matching is well-defined but has to be built by operator
+                # composition (matching at mh + resummed evolution mh -> muF),
+                # which belongs at the runner level, not inside this
+                # integrand -- see the interface notes.
+                raise NotImplementedError(
+                    "resummed matching functions are only available at muF = mh (L = 0)"
+                )
+            if backward_method == MatchingMethods.BACKWARD_EXPANDED:
+                # The expanded (order-by-order) inverse is defined for the
+                # fixed-order expansion only; an all-orders resummed piece
+                # does not fit that truncation.  Use backward-exact instead.
+                raise NotImplementedError(
+                    "resummed matching does not support the expanded backward "
+                    "inversion (use backward-exact)"
+                )
+            if order[0] < 1 or order[0] > 3:
+                raise NotImplementedError(
+                    "resummed matching requires a QCD matching order between 1 and 3"
+                )
+            fo = order[0]
+            dp_vec = hell.dp(
+                fo, 4.0 * np.pi * a_s, ker_base.n.real - 1.0, ker_base.n.imag
             )
-        if backward_method == MatchingMethods.BACKWARD_EXPANDED:
-            # The expanded (order-by-order) inverse is defined for the
-            # fixed-order expansion only; an all-orders resummed piece
-            # does not fit that truncation.  Use backward-exact instead.
-            raise NotImplementedError(
-                "resummed matching does not support the expanded backward "
-                "inversion (use backward-exact)"
-            )
-        if order[0] < 1 or order[0] > 3:
-            raise NotImplementedError(
-                "resummed matching requires a QCD matching order between 1 and 3"
-            )
-        fo = order[0]
-        dp_vec = hell.dp(fo, 4.0 * np.pi * a_s, ker_base.n.real - 1.0, ker_base.n.imag)
-        if backward_method == MatchingMethods.BACKWARD_EXACT:
-            # build_ome has already inverted the fixed-order matching;
-            # redo the inversion on the resummed forward operator: the
-            # exact inverse of (FO + DeltaK) is simply the matrix inverse
-            # of the resummed forward matching -- no additional HELL
-            # ingredients required.
-            fwd = build_ome(A, order, a_s, MatchingMethods.FORWARD)
-            fwd[2, 0] += dp_vec[4]  # Delta K_hg:  h+ <- g
-            fwd[2, 1] += dp_vec[5]  # Delta K_hq:  h+ <- Sigma
-            ker = np.linalg.inv(fwd)
-        else:
-            ker[2, 0] += dp_vec[4]  # Delta K_hg:  h+ <- g
-            ker[2, 1] += dp_vec[5]  # Delta K_hq:  h+ <- Sigma
+            if backward_method == MatchingMethods.BACKWARD_EXACT:
+                # build_ome has already inverted the fixed-order matching;
+                # redo the inversion on the resummed forward operator: the
+                # exact inverse of (FO + DeltaK) is simply the matrix inverse
+                # of the resummed forward matching -- no additional HELL
+                # ingredients required.
+                fwd = build_ome(A, order, a_s, MatchingMethods.FORWARD)
+                fwd[2, 0] += dp_vec[4]  # Delta K_hg:  h+ <- g
+                fwd[2, 1] += dp_vec[5]  # Delta K_hq:  h+ <- Sigma
+                ker = np.linalg.inv(fwd)
+            else:
+                ker[2, 0] += dp_vec[4]  # Delta K_hg:  h+ <- g
+                ker[2, 1] += dp_vec[5]  # Delta K_hq:  h+ <- Sigma
 
     return ker
 

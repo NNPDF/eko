@@ -13,6 +13,7 @@ primitives, but not automatically performed.
 
 from pathlib import Path
 
+from .. import hell
 from ..io.items import Target
 from ..io.runcards import OperatorCard, TheoryCard
 from ..io.struct import EKO
@@ -21,6 +22,14 @@ from . import operators, parts, recipes
 
 def solve(theory: TheoryCard, operator: OperatorCard, path: Path):
     """Solve DGLAP equations in terms of evolution kernel operators (EKO)."""
+    if hell.check_settings(
+        theory.smallx_res,
+        theory.order,
+        operator.configs.polarized,
+        operator.configs.time_like,
+    ):
+        hell.warn_n3lo_scheme(theory.order, theory.matching_order)
+
     with EKO.create(path) as builder:
         eko = builder.load_cards(theory, operator).build()  # pylint: disable=E1101
         recipes.create(eko)

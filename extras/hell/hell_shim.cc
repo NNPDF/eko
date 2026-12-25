@@ -180,8 +180,6 @@ namespace {
     FastTables& t = *g_tab;
     const std::vector<double>& a = t.alphas;
     const int n = a.size();
-    // let HELLN complain
-    if (!(as >= a[0] && as <= a[n - 1])) return false;
     if (N != t.N) {
       t.N = N;
       t.known.assign(n, 0);
@@ -250,11 +248,19 @@ int hell_shim_load(const char* datapath, int damping, int dampingsqrt) {
 
 // Select (and lazily construct) the tables for nf active flavours.
 // NLL is the only log order provided by the tables we use (as in
-// MELA/eMELA).  Returns 0 on success.  NOTE: HELLNnf aborts/exits by
-// itself when the data files are missing.
+// MELA/eMELA).  Returns 0 on success, 1 if any file is missing or not
+// usable (HELLNnf by itself aborts/exits).
 int hell_shim_init_nf(int nf) {
   auto it = g_cache.find(nf);
   if (it == g_cache.end()) {
+    // HELLN exits (successfully!) if the index is missing
+    const std::string index = g_datapath + "/NLL_nf" + std::to_string(nf) + ".info";
+    if (!std::ifstream(index.c_str()).good()) {
+      std::cerr << "hell_shim: cannot read index " << index << std::endl;
+      g_cur = nullptr;
+      g_tab = nullptr;
+      return 1;
+    }
     auto ptr = std::make_shared<HELLN::HELLNnf>(nf, HELLN::NLL, g_datapath);
     g_cache[nf] = ptr;
     g_cur = ptr.get();
@@ -275,11 +281,18 @@ int hell_shim_init_nf(int nf) {
   return 0;
 }
 
+// Lower (0) or upper (1) limit in alpha_s of the current tables.
+double hell_shim_alphas_limit(int upper) {
+  if (!g_cur) return std::numeric_limits<double>::quiet_NaN();
+  const std::vector<double>& a = g_fast[g_nf].alphas;
+  return upper ? a.back() : a.front();
+}
+
 // Evaluate DeltaP (2x2, matched to fixed order fo: 1 = NLO, 2 = NNLO,
 // 3 = N3LO) and the heavy-quark matching functions DeltaKhg / DeltaKhq
 // at (a_s, N), storing the six complex results for hell_shim_get().
-// Returns 0 on success, 1 for an unsupported fo (results set to NaN
-// instead of letting HELLN exit() the process).
+// Returns 0 on success, 1 for an unsupported fo or alpha_s outside the
+// tables (results set to NaN instead of letting HELLN exit() the process).
 //
 //  * as is the PHYSICAL alpha_s (not a_s/4pi).
 //  * (n_re, n_im) is the Mellin variable IN HELL'S CONVENTION: the
@@ -291,7 +304,8 @@ int hell_shim_init_nf(int nf) {
 //    (ibid. eq. (2.28)) -- as returned by HELLN itself.
 int hell_shim_dp(int fo, double as, double n_re, double n_im) {
   const dcomplex N(n_re, n_im);
-  if (fo < 0 || fo > 3 || !g_cur) {
+  if (fo < 0 || fo > 3 || !g_cur || !(as >= hell_shim_alphas_limit(0)) ||
+      !(as <= hell_shim_alphas_limit(1))) {
     const double nan = std::numeric_limits<double>::quiet_NaN();
     for (int i = 0; i < 6; i++) g_val[i] = dcomplex(nan, nan);
     return 1;

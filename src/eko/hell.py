@@ -13,11 +13,12 @@ in ``extras/hell/`` against their HELLN installation once
 (``HELLN_DIR=... bash extras/hell/build_shim.sh``) and wires it up::
 
     import eko
+
     eko.hell.configure(
         shim="/path/to/eko/extras/hell/libhell_shim.so",
         data="/path/to/HELLN/data",
     )
-    theory_card.smallx_res = 1     # the physics switch lives in the card
+    theory_card.smallx_res = 1  # the physics switch lives in the card
     eko.solve(theory_card, operator_card, path)
 
 The *physics* switch is the theory-card field ``smallx_res`` (0 = off,
@@ -32,20 +33,18 @@ Implementation notes (see also extras/hell/README.md):
   ctypes/cffi-ABI function pointers, this keeps every kernel fully
   **numba-cacheable** (verified: no caching warnings, ``.nbi/.nbc``
   written), and it needs no compiled python extension.
-* numba resolves the module-level :data:`dp` at the *first compilation*
-  of the calling kernels, and typing an ExternalFunction whose library
-  is not loaded aborts hard.  Therefore :data:`dp` is bound to a safe
-  NaN stub until the library is loaded — either by :func:`configure`
-  (call it **before the first eko run of the process**) or automatically
-  at import when the environment variable ``EKO_HELL_SHIM`` points to
-  the shim.  The NaN stub makes a mis-ordered setup fail loudly instead
-  of silently dropping the resummation.
-* **Cache consistency caveat**: because the stub/real binding is part of
-  the compiled kernels, numba's on-disk cache must not be shared between
-  HELL-enabled and HELL-less processes.  A stale cache manifests as NaN
-  outputs (the canary) — delete the ``__pycache__`` ``*.nbi/*.nbc``
-  files when switching.  Setting ``EKO_HELL_SHIM`` globally (so every
-  process binds the real bridge at import) avoids the issue entirely.
+* numba resolves the module-level :data:`dp` when it compiles the calling
+  kernels, and stores the outcome in its on-disk cache. Therefore the
+  kernels are called with ``use_hell=None`` without resummation and with
+  ``use_hell=True`` otherwise: these are different types for numba, i.e.
+  separate entries in the cache, and for the former the branch with the
+  resummation (and any reference to the library) is removed at compile time
+  (which works only for conditions of the form ``use_hell is not None``).
+  The latter is only used once the library is loaded, either by
+  :func:`configure` or at import, when the environment variable
+  ``EKO_HELL_SHIM`` points to the shim. So fixed-order and resummed
+  computations can share processes and caches, in any order. Until the
+  library is loaded :data:`dp` is a stub, which raises.
 * The resummed corrections are **singlet only**: HELL provides
   :math:`\Delta P_+` and :math:`\Delta P_{qg}`, from which the 2x2
   matrix follows via the colour-charge relations (1708.07510 eq. 4.41).
@@ -73,6 +72,8 @@ logger = logging.getLogger(__name__)
 
 _ACTIVE = False
 _DSO = None
+# arguments of `configure`, to repeat it in worker processes
+_SETTINGS = {"shim": None, "data": None, "damping": None}
 
 # ---- numba-side externals (symbols resolved at load time by name) ----
 _c_dp = nbtypes.ExternalFunction(
@@ -91,9 +92,7 @@ def _dp_real(fo, as_phys, n_re, n_im):  # pragma: no cover - needs the DSO
     Parameters
     ----------
     fo : int
-        matched fixed order (1 = |NLO|, 2 = |NNLO|, 3 = |N3LO|); an
-        unsupported value yields NaN (the shim refuses it instead of
-        letting HELLN terminate the process)
+        matched fixed order (1 = |NLO|, 2 = |NNLO|, 3 = |N3LO|)
     as_phys : float
         physical strong coupling :math:`\\alpha_s` (NOT :math:`a_s/4\\pi`)
     n_re : float
@@ -107,7 +106,10 @@ def _dp_real(fo, as_phys, n_re, n_im):  # pragma: no cover - needs the DSO
     numpy.ndarray
         complex128[6]: (dPgg, dPgq, dPqg, dPqq, dKhg, dKhq)
     """
-    _c_dp(fo, as_phys, n_re, n_im)
+    if _c_dp(fo, as_phys, n_re, n_im) != 0:
+        raise ValueError(
+            "hell: evaluation failed (alpha_s out of range or no tables loaded)"
+        )
     out = np.empty(6, dtype=np.complex128)
     for i in range(6):
         out[i] = complex(_c_get(i, 0), _c_get(i, 1))
@@ -115,13 +117,11 @@ def _dp_real(fo, as_phys, n_re, n_im):  # pragma: no cover - needs the DSO
 
 
 @nb.njit(cache=True)
-def _dp_stub(_fo, _as_phys, _n_re, _n_im):
-    """Fail loudly when the bridge is used without :func:`configure`.
-
-    Returning NaN guarantees a mis-ordered setup (kernels compiled
-    before the shim was wired up, or a stale numba cache) is visible in
-    every output instead of silently losing the resummation.
-    """
+def _dp_stub(fo, _as_phys, _n_re, _n_im):
+    """Fail when the bridge is used without :func:`configure`."""
+    # numba needs a return value
+    if fo is not None:
+        raise RuntimeError("hell: resummation requested before eko.hell.configure")
     return np.full(6, np.nan, dtype=np.complex128)
 
 
@@ -152,17 +152,24 @@ def _load_shim(shim):
     dso.hell_shim_load.restype = ctypes.c_int
     dso.hell_shim_init_nf.argtypes = [ctypes.c_int]
     dso.hell_shim_init_nf.restype = ctypes.c_int
+    try:
+        dso.hell_shim_alphas_limit.argtypes = [ctypes.c_int]
+        dso.hell_shim_alphas_limit.restype = ctypes.c_double
+    except AttributeError as err:
+        raise RuntimeError(
+            f"hell: {shim} is outdated, rebuild it with extras/hell/build_shim.sh"
+        ) from err
     _DSO = dso
+    _SETTINGS["shim"] = str(shim)
     dp = _dp_real
 
 
 def configure(shim=None, data=None, damping=(2, 4)):
     """Wire up the HELLN shim.
 
-    Must be called before the first operator computation of the process
-    (numba freezes the :data:`dp` binding at first compilation, see the
-    module docstring) — unless ``EKO_HELL_SHIM`` was set, in which case
-    the library is already bound and only ``data`` is needed here.
+    Must be called before the first resummed computation of the process. If
+    ``EKO_HELL_SHIM`` was set the library is already bound and only ``data``
+    is needed here.
 
     Parameters
     ----------
@@ -192,6 +199,7 @@ def configure(shim=None, data=None, damping=(2, 4)):
     if _DSO.hell_shim_load(str(data).encode(), damping[0], damping[1]) != 0:
         raise RuntimeError(f"hell: cannot initialise shim with data path {data}")
     _ACTIVE = True
+    _SETTINGS.update(data=str(data), damping=tuple(damping))
     logger.info("hell: small-x NLL resummation wired up (data=%s)", data)
 
 
@@ -211,7 +219,91 @@ def init_nf(nf):
     if not _ACTIVE:
         raise RuntimeError("hell: init_nf called before configure")
     if _DSO.hell_shim_init_nf(int(nf)) != 0:
-        raise RuntimeError(f"hell: cannot initialise HELLN tables for nf={nf}")
+        raise RuntimeError(
+            f"hell: cannot initialise HELLN tables for nf={nf} "
+            f"from {_SETTINGS['data']} (missing or incompatible files)"
+        )
+
+
+def check_couplings(nf, a_s):
+    """Check that all couplings are inside the tables loaded by :func:`init_nf`.
+
+    HELLN terminates the process otherwise.
+
+    Parameters
+    ----------
+    nf : int
+        number of flavours, for the error message
+    a_s : numpy.ndarray
+        values of :math:`a_s = \\alpha_s / 4\\pi`
+    """
+    low, high = (_DSO.hell_shim_alphas_limit(i) for i in (0, 1))
+    alphas = 4.0 * np.pi * np.asarray(a_s)
+    if alphas.min() < low or alphas.max() > high:
+        raise ValueError(
+            f"hell: alpha_s in [{alphas.min():.4f}, {alphas.max():.4f}] is needed, but "
+            f"the tables for nf={nf} cover only [{low:.4f}, {high:.4f}]"
+        )
+
+
+def check_settings(smallx_res, order, polarized, time_like):
+    """Check whether the resummation is requested and available.
+
+    Parameters
+    ----------
+    smallx_res : int or None
+        switch in the theory card
+    order : tuple(int, int)
+        perturbative order of the evolution
+    polarized : bool
+        is polarized evolution?
+    time_like : bool
+        is time-like evolution?
+
+    Returns
+    -------
+    bool
+        is the resummation requested?
+    """
+    if smallx_res not in (None, 0, 1):
+        raise ValueError(f"smallx_res has to be 0 or 1 (NLL), got {smallx_res}")
+    if not smallx_res:
+        return False
+    if polarized or time_like:
+        raise NotImplementedError(
+            "small-x resummation is only available for unpolarized space-like evolution"
+        )
+    if not 2 <= order[0] <= 4:
+        raise NotImplementedError(
+            "small-x resummation requires NLO, NNLO or N3LO evolution in QCD"
+        )
+    return True
+
+
+def warn_n3lo_scheme(order, matching_order):
+    """Warn about the mixed scheme of resummed computations at |N3LO|.
+
+    The resummation is in the Q0MSbar scheme, which differs from MSbar starting
+    from this order (see ``extras/hell/README.md``).
+    """
+    if order[0] == 4 or matching_order[0] == 3:
+        logger.warning(
+            "hell: at N3LO the resummation (Q0MSbar) and the fixed order (MSbar) are "
+            "in different schemes, which affects the NLL accuracy at small x"
+        )
+
+
+def worker_args(nf):
+    """Collect the arguments of :func:`init_worker`."""
+    return (dict(_SETTINGS), nf)
+
+
+def init_worker(settings, nf):
+    """Set up the bridge in a worker process, unless it is inherited."""
+    if _ACTIVE:
+        return
+    configure(**settings)
+    init_nf(nf)
 
 
 # automatic wiring at import: with EKO_HELL_SHIM set, the real bridge is

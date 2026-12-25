@@ -24,7 +24,8 @@ strong coupling and a complex Mellin variable, HELLN returns
 
 These are all-orders functions of `alpha_s`, obtained by interpolating
 pre-computed tables (the `data/` directory of HELLN).  The tables cover
-a limited `alpha_s` window per `nf` and HELLN aborts the process outside it.
+a limited `alpha_s` window per `nf`: eko checks it before each computation and
+raises an error if it is exceeded.
 
 ## Building the shim
 
@@ -51,11 +52,14 @@ The interface has two independent switches:
    done through `eko.hell.configure`.
 
 ```python
+from pathlib import Path
+
 import eko
 import eko.hell
+from eko.io.types import EvolutionMethod
 from ekobox.cards import example
 
-# 1) wire up the library -- BEFORE the first eko run of the process
+# 1) wire up the library -- before the first resummed run of the process
 eko.hell.configure(
     shim="/path/to/eko/extras/hell/libhell_shim.so",
     data="/path/to/HELLN/data",
@@ -68,20 +72,20 @@ op = example.operator()
 th.order = (2, 0)                 # NLO (or (3, 0): NNLO, (4, 0): N3LO) + NLL
 th.matching_order = (1, 0)        # resp. (2, 0), (3, 0)
 th.smallx_res = 1
-op.configs.evolution_method = "iterate-exact"
+op.configs.evolution_method = EvolutionMethod.ITERATE_EXACT
 op.configs.ev_op_iterations = 240   # see "Discretisation" below
 
-eko.solve(th, op, "resummed.tar")
+eko.solve(th, op, Path("resummed.tar"))
 ```
 
 Alternatively, set the environment variable `EKO_HELL_SHIM` to the
 path of the shim: the library is then bound when `eko.hell` is
 imported, and only the data path has to be given,
-`eko.hell.configure(data=...)`.  This removes the ordering constraint
-and is the recommended setup when eko is used from several scripts.
+`eko.hell.configure(data=...)`.
 
-Supported configurations:
+Supported configurations (anything else raises):
 
+- unpolarized, space-like evolution;
 - QCD orders NLO, NNLO and N3LO (`order[0] = 2, 3, 4`), matched
   resummation `fo = order[0] - 1`; LO raises (nothing to match to);
 - pure-QCD and unified QED x QCD evolution (`order[1] > 0`);
@@ -90,7 +94,8 @@ Supported configurations:
   be evaluated inside a discretised path ordering; the closed-form and
   expanded solutions raise);
 - forward heavy-quark matching and its **exact** backward inverse, at
-  `mu_F = m_h` (`L = 0`): other configurations raise, see the
+  `mu_F = m_h` (`L = 0`): backward matching needs `inversion_method = exact`,
+  see the
   limitations below.
 
 Discretisation: the resummed correction is added at every step of the
@@ -99,10 +104,8 @@ singlet path ordering itself needs a few hundred segments to converge
 at the 1e-4 level at large x, so `ev_op_iterations = 240` was used in
 the validation runs).
 
-Runtime: each Mellin-space evaluation of the singlet kernel calls
-HELLN once per iteration step, so the resummed operators are noticeably
-slower than the fixed-order ones; the table construction is done once
-per `nf` in each process.
+Runtime: with the shim in this directory the resummation adds about 10% to the
+fixed-order computation; the tables are read once per `nf`.
 
 ## Implementation
 
@@ -115,15 +118,15 @@ compute-then-read pattern:
 | symbol | role |
 |---|---|
 | `hell_shim_load(datapath, damping, dampingsqrt)` | stores the table directory and stamps HELLN's (file-scope, library-wide) damping parameters; if the directory changes the loaded tables are dropped and `hell_shim_init_nf` has to be called again |
-| `hell_shim_init_nf(nf)` | constructs the `HELLNnf` object for `nf` flavours (cached per `nf`) and makes it current |
-| `hell_shim_dp(fo, alpha_s, n_re, n_im)` | evaluates `Delta P` (matched to `fo` = 1 NLO / 2 NNLO / 3 N3LO) and `Delta K` at one point and stores the six complex results; returns 0, or 1 (all results NaN) for an unsupported `fo` |
+| `hell_shim_init_nf(nf)` | constructs the `HELLNnf` object for `nf` flavours (cached per `nf`) and makes it current; returns 1 if any file is missing or incompatible |
+| `hell_shim_alphas_limit(upper)` | returns the lower (`0`) or upper (`1`) limit in `alpha_s` of the current tables |
+| `hell_shim_dp(fo, alpha_s, n_re, n_im)` | evaluates `Delta P` (matched to `fo` = 1 NLO / 2 NNLO / 3 N3LO) and `Delta K` at one point and stores the six complex results; returns 0, or 1 (all results NaN) for an unsupported `fo` or `alpha_s` outside the tables |
 | `hell_shim_get(idx, im)` | returns one real scalar of the last evaluation: `idx` = 0 `Delta P_gg`, 1 `Delta P_gq`, 2 `Delta P_qg`, 3 `Delta P_qq`, 4 `Delta K_hg`, 5 `Delta K_hq`; `im` = 0 real, 1 imaginary part |
 
 For the default damping the shim reads the tables itself and evaluates
 them with the Horner scheme, keeping the values on the `alpha_s` nodes
 until N changes: eko needs many values of `alpha_s` for each N. HELLN is
-still used for the fixed-order matching terms, for any other damping and
-for `alpha_s` outside the tables. Rebuild the shim after updating and
+still used for the fixed-order matching terms and for any other damping. Rebuild the shim after updating and
 compare it to HELLN itself with
 
 ```bash
@@ -131,9 +134,10 @@ HELLN_DIR=/path/to/HELLN bash extras/hell/check_shim.sh
 ```
 
 The state is process-global and not thread safe; eko parallelises with
-`multiprocessing` (fork), where every worker inherits its own copy.
-For this to work the tables must be loaded **before** the pool is
-created, which is what `Operator.integrate` does (see below).
+`multiprocessing`.  With `fork` every worker inherits its own copy of the
+tables, which `Operator.integrate` loads before creating the pool; with
+`spawn` or `forkserver` the workers repeat the configuration
+(`hell.init_worker`).
 
 ### The python bridge (`src/eko/hell.py`)
 
@@ -149,23 +153,20 @@ created, which is what `Operator.integrate` does (see below).
   above.  `configure()` loads the library and binds `dp` to the real
   implementation; `init_nf(nf)` selects the tables; `is_active()`
   reports whether the bridge is wired.
-- numba freezes the module-level `dp` binding at the **first
-  compilation** of the calling kernels, and typing an
-  `ExternalFunction` whose library is not loaded aborts hard.  Before
-  `configure()` (or import with `EKO_HELL_SHIM` set), `dp` is a
-  NaN-returning stub: a mis-ordered setup fails loudly, with NaN in
-  every output, instead of silently dropping the resummation.
-- **Cache consistency caveat**: because the stub/real binding is part
-  of the compiled kernels, numba's on-disk cache must not be shared
-  between processes that configured the bridge and processes that did
-  not.  A stale cache shows up as NaN outputs (or a missing-symbol
-  error at load time): delete the `*.nbi`/`*.nbc` files under
-  `src/**/__pycache__` when switching, or set `EKO_HELL_SHIM` globally
-  so that every process binds the real bridge at import.
+- numba stores the binding of `dp` in the compiled kernels and in its
+  on-disk cache.  To keep them apart the kernels get `use_hell=None`
+  without resummation and `use_hell=True` with it: different types, hence
+  separate entries in the cache, and in the first case numba removes the
+  branch with the resummation.  So fixed-order and resummed computations
+  can share processes and caches, in any order.  Conditions on the switch
+  have to start with `if use_hell is not None:` for this to work.
+- Before `configure()` (or import with `EKO_HELL_SHIM` set), `dp` is a
+  stub which raises.
 - The runcard flag travels `TheoryCard.smallx_res` ->
   `runner/parts.py` (`_evolve_configs`) -> `Operator.config` ->
   `Operator.use_hell`, which also checks that the bridge is configured
-  when the card asks for resummation (a `RuntimeError` otherwise).
+  when the card asks for resummation (a `RuntimeError` otherwise) and
+  that the configuration is supported (`hell.check_settings`).
   `Operator.integrate` calls `hell.init_nf(self.nf)` before forking
   the integration pool; for a matching operator `self.nf` is the number
   of flavours *below* the threshold, which is the right table both for

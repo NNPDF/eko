@@ -72,6 +72,4 @@ them within 4e-11.
 
 - numba does not notice changes in functions called from other files: after updating the code remove the cached files
   (`src/**/__pycache__/*.nb?`, or use a new `NUMBA_CACHE_DIR`).
-- HELLN calls `exit()` for alpha_s outside its tables. Before, the pool then waited forever; now this usually happens
-  already in the parent process, which is terminated.
 - `extras/hell/check_shim.sh` compares the shim with HELLN: run it after updating either of them.
