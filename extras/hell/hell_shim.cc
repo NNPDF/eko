@@ -27,11 +27,16 @@
 // links an installed libhell-N.a if it was built with -fPIC).
 //////////////////////////////////////////////////////////////////////
 
+#include <array>
+#include <cmath>
 #include <complex>
+#include <fstream>
 #include <limits>
 #include <map>
 #include <memory>
+#include <sstream>
 #include <string>
+#include <vector>
 
 #include "hell-N.hh"
 
@@ -45,9 +50,167 @@ namespace {
   // idx: 0 = dPgg, 1 = dPgq, 2 = dPqg, 3 = dPqq, 4 = dKhg, 5 = dKhq
   dcomplex g_val[6];
 
+  ////////////////////////////////////////////////////////////////////
+  // Fast evaluation of HELLN::HELLNnf::DeltaP.
+  //
+  // HELLN interpolates its tables in alpha_s with a cubic polynomial on
+  // four neighbouring nodes.  On each node the N dependence is
+  //   sum_{n=0..8} d_n f(N + n/2),  f(N) = -sum_k c_k (-1/N)^(k+1),
+  // for the default damping (2,4).  eko calls with the same N for all
+  // the alpha_s steps of an evolution, hence
+  //  * f is evaluated with the Horner scheme for the three functions
+  //    (Pgg, Pqg, Khg) together, instead of calling complex pow();
+  //  * the values on the alpha_s nodes are kept until N changes.
+  // The fixed-order matching terms (all but NNLO) are still taken from
+  // HELLN: they are proportional to a power of alpha_s, see fo_terms.
+  ////////////////////////////////////////////////////////////////////
+
+  typedef std::array<dcomplex, 3> values;  // Pgg, Pqg, Khg
+
+  struct FastTables {
+    std::vector<double> alphas;
+    // per node: coefficients [k][function]; empty = not read yet
+    std::vector<std::vector<std::array<double, 3>>> coeffs;
+    // cache for the current N
+    dcomplex N;
+    std::vector<char> known;
+    std::vector<values> val;
+    int fo_known;  // matching order for which fo_val is known, or -1
+    values fo_val;
+  };
+  std::map<int, FastTables> g_fast;
+  FastTables* g_tab = nullptr;  // nullptr = use HELLN directly
+  int g_nf = 0;
+
+  // table file name, as in HELLN (see sas() in hell-N.cc)
+  std::string table_name(int nf, double as) {
+    std::ostringstream os;
+    os << g_datapath << "/NLL/Ntable_NLL_nf" << nf << "_alphas"
+       << (as < 0.01 ? "000" : as < 0.1 ? "00" : as < 1. ? "0" : "")
+       << int(1000 * as) << ".table";
+    return os.str();
+  }
+
+  bool read_table(int nf, int i, FastTables& t) {
+    std::ifstream in(table_name(nf, t.alphas[i]).c_str());
+    std::string version;
+    int ncoeff;
+    if (!(in >> version >> ncoeff)) return false;
+    std::vector<std::array<double, 3>> c(ncoeff + 1);
+    for (auto& row : c)
+      if (!(in >> row[0] >> row[1] >> row[2])) return false;
+    t.coeffs[i] = c;
+    return true;
+  }
+
+  // all tables are read here, i.e. before eko forks its workers
+  bool init_fast(int nf, HELLN::HELLNnf& h) {
+    if (HELLN::_damping != 2 || HELLN::_dampingsqrt != 4) return false;
+    FastTables t;
+    h.GetAvailableAlphas(t.alphas);
+    const size_t n = t.alphas.size();
+    if (n < 4) return false;
+    t.coeffs.resize(n);
+    for (size_t i = 0; i < n; i++)
+      if (!read_table(nf, i, t)) return false;
+    t.known.assign(n, 0);
+    t.val.resize(n);
+    t.N = std::numeric_limits<double>::quiet_NaN();
+    t.fo_known = -1;
+    g_fast[nf] = t;
+    return true;
+  }
+
+  void eval_node(FastTables& t, int i) {
+    static const double damp[9] = {1, -4, 4, 4, -10, 4, 4, -4, 1};
+    const auto& c = t.coeffs[i];
+    double re[3] = {0, 0, 0}, im[3] = {0, 0, 0};
+    for (int n = 0; n < 9; n++) {
+      // z = -1/(N + n/2)
+      const double x = t.N.real() + n / 2., y = t.N.imag();
+      const double d = x * x + y * y;
+      const double zr = -x / d, zi = y / d;
+      double sr[3] = {0, 0, 0}, si[3] = {0, 0, 0};
+      for (int k = int(c.size()) - 1; k >= 0; k--) {
+        for (int f = 0; f < 3; f++) {
+          const double tr = sr[f] + c[k][f];
+          sr[f] = tr * zr - si[f] * zi;
+          si[f] = tr * zi + si[f] * zr;
+        }
+      }
+      for (int f = 0; f < 3; f++) {
+        re[f] -= damp[n] * sr[f];
+        im[f] -= damp[n] * si[f];
+      }
+    }
+    for (int f = 0; f < 3; f++) t.val[i][f] = dcomplex(re[f], im[f]);
+    t.known[i] = 1;
+  }
+
+  // Power of alpha_s of the terms HELLN adds to match to fo (for Pgg and
+  // Pqg; one less for Khg); 0 = no such terms.  LO has two powers.
+  int fo_power(int fo) { return fo == 1 ? 3 : fo == 3 ? 4 : 0; }
+
+  values from_helln(int fo, double as, dcomplex N) {
+    dcomplex dKhg;
+    HELLN::sqmatrix<dcomplex> m =
+        g_cur->DeltaP(as, N, static_cast<HELLN::Order>(fo), &dKhg);
+    return values{{m.gg(), m.qg(), dKhg}};
+  }
+
+  // Returns false when the point has to be computed by HELLN.
+  bool fast_dp(int fo, double as, dcomplex N, values& out) {
+    if (!g_tab || fo == 0) return false;
+    FastTables& t = *g_tab;
+    const std::vector<double>& a = t.alphas;
+    const int n = a.size();
+    // let HELLN complain
+    if (!(as >= a[0] && as <= a[n - 1])) return false;
+    if (N != t.N) {
+      t.N = N;
+      t.known.assign(n, 0);
+      t.fo_known = -1;
+    }
+    // bracket as in HELLNnf::alphas_interpolation
+    int k = 0;
+    while (k < n - 1 && as >= a[k + 1]) k++;
+    if (k == 0) k++;
+    if (k == n - 1) k -= 2;
+    if (k == n - 2) k -= 1;
+    out = values{{0., 0., 0.}};
+    for (int i = k - 1; i < k + 3; i++) {
+      if (!t.known[i]) eval_node(t, i);
+      double w = 1.;
+      for (int j = k - 1; j < k + 3; j++)
+        if (j != i) w *= (as - a[j]) / (a[i] - a[j]);
+      for (int f = 0; f < 3; f++) out[f] += w * t.val[i][f];
+    }
+    const int power = fo_power(fo);
+    if (power) {
+      if (t.fo_known != fo) {
+        // the difference to NNLO is a pure power of alpha_s: get its
+        // coefficient at the largest alpha_s, to have it as precise as possible
+        const double ref = a[n - 1];
+        const values with = from_helln(fo, ref, N);
+        const values without = from_helln(HELLN::NNLO, ref, N);
+        for (int f = 0; f < 3; f++)
+          t.fo_val[f] = (with[f] - without[f]) / std::pow(ref, f < 2 ? power : power - 1);
+        t.fo_known = fo;
+      }
+      double pw = std::pow(as, power - 1);
+      out[2] += pw * t.fo_val[2];
+      pw *= as;
+      out[0] += pw * t.fo_val[0];
+      out[1] += pw * t.fo_val[1];
+    }
+    return true;
+  }
+
 }  // namespace
 
 extern "C" {
+
+int hell_shim_init_nf(int nf);
 
 // Store the data-table directory and the damping parameters.
 // Returns 0 on success.  Must be called before hell_shim_init_nf.
@@ -55,6 +218,10 @@ int hell_shim_load(const char* datapath, int damping, int dampingsqrt) {
   g_datapath = datapath ? datapath : "";
   HELLN::_damping = damping;
   HELLN::_dampingsqrt = dampingsqrt;
+  // damping and tables may have changed
+  g_fast.clear();
+  g_tab = nullptr;
+  if (g_nf && g_cur && !g_datapath.empty()) hell_shim_init_nf(g_nf);
   return g_datapath.empty() ? 1 : 0;
 }
 
@@ -71,7 +238,12 @@ int hell_shim_init_nf(int nf) {
   } else {
     g_cur = it->second.get();
   }
-  return g_cur ? 0 : 1;
+  if (!g_cur) return 1;
+  g_nf = nf;
+  if (g_fast.count(nf) == 0) init_fast(nf, *g_cur);
+  auto fast = g_fast.find(nf);
+  g_tab = fast == g_fast.end() ? nullptr : &fast->second;
+  return 0;
 }
 
 // Evaluate DeltaP (2x2, matched to fixed order fo: 1 = NLO, 2 = NNLO,
@@ -95,15 +267,15 @@ int hell_shim_dp(int fo, double as, double n_re, double n_im) {
     for (int i = 0; i < 6; i++) g_val[i] = dcomplex(nan, nan);
     return 1;
   }
-  dcomplex dKhg;
-  HELLN::Order ord = static_cast<HELLN::Order>(fo);
-  HELLN::sqmatrix<dcomplex> m = g_cur->DeltaP(as, N, ord, &dKhg);
-  g_val[0] = m.gg();
-  g_val[1] = m.gq();
-  g_val[2] = m.qg();
-  g_val[3] = m.qq();
-  g_val[4] = dKhg;
-  g_val[5] = 4.0 / 9.0 * dKhg;  // CF/CA for SU(3)
+  values v;
+  if (!fast_dp(fo, as, N, v)) v = from_helln(fo, as, N);
+  const double cfca = 4.0 / 9.0;  // CF/CA for SU(3)
+  g_val[0] = v[0];
+  g_val[1] = cfca * v[0];
+  g_val[2] = v[1];
+  g_val[3] = cfca * v[1];
+  g_val[4] = v[2];
+  g_val[5] = cfca * v[2];
   return 0;
 }
 

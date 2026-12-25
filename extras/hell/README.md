@@ -119,6 +119,12 @@ compute-then-read pattern:
 | `hell_shim_dp(fo, alpha_s, n_re, n_im)` | evaluates `Delta P` (matched to `fo` = 1 NLO / 2 NNLO / 3 N3LO) and `Delta K` at one point and stores the six complex results; returns 0, or 1 (all results NaN) for an unsupported `fo` |
 | `hell_shim_get(idx, im)` | returns one real scalar of the last evaluation: `idx` = 0 `Delta P_gg`, 1 `Delta P_gq`, 2 `Delta P_qg`, 3 `Delta P_qq`, 4 `Delta K_hg`, 5 `Delta K_hq`; `im` = 0 real, 1 imaginary part |
 
+For the default damping the shim reads the tables itself and evaluates
+them with the Horner scheme, keeping the values on the `alpha_s` nodes
+until N changes: eko needs many values of `alpha_s` for each N. HELLN is
+still used for the fixed-order matching terms, for any other damping and
+for `alpha_s` outside the tables. Rebuild the shim after updating.
+
 The state is process-global and not thread safe; eko parallelises with
 `multiprocessing` (fork), where every worker inherits its own copy.
 For this to work the tables must be loaded **before** the pool is

@@ -342,15 +342,22 @@ def eko_iterate(
         singlet iterated (exact) EKO
     """
     a_steps = np.geomspace(a0, a1, 1 + ev_op_iterations)
-    e = np.identity(2, np.complex128)
+    # This is the innermost loop of the exact solution: the 2x2 matrices are
+    # spelled out in order not to allocate them (and all the intermediate
+    # ones) at each step. The exponential is the one of `ad.exp_matrix_2D`.
+    e_qq, e_qg, e_gq, e_gg = 1.0 + 0j, 0j, 0j, 1.0 + 0j
     al = a_steps[0]
     for ah in a_steps[1:]:
         a_half = (ah + al) / 2.0
         delta_a = ah - al
-        gamma_summed = np.zeros((2, 2), dtype=np.complex128)
-        beta_summed = 0
+        g_qq = g_qg = g_gq = g_gg = 0j
+        beta_summed = 0.0
         for i in range(order[0]):
-            gamma_summed += gamma_singlet[i] * a_half**i
+            power = a_half**i
+            g_qq += gamma_singlet[i][0, 0] * power
+            g_qg += gamma_singlet[i][0, 1] * power
+            g_gq += gamma_singlet[i][1, 0] * power
+            g_gg += gamma_singlet[i][1, 1] * power
             beta_summed += beta_vec[i] * a_half ** (i + 1)
         if use_hell:
             # HELL provides the resummed-minus-expanded remainder
@@ -365,20 +372,43 @@ def eko_iterate(
             #    physical splitting-function corrections, i.e.
             #    df/dlnmu2 += dP.f, while eko's gamma is defined by
             #    df/dlnmu2 = -gamma(a).f: subtract;
-            #  * gamma_summed here is gamma(a)/a (one power of a is
+            #  * the g_ij here are gamma(a)/a (one power of a is
             #    cancelled against beta_summed): divide dP by a_half.
             dp_vec = hell.dp(order[0] - 1, 4.0 * np.pi * a_half, n.real - 1.0, n.imag)
-            delta_p = np.empty((2, 2), dtype=np.complex128)
-            # eko singlet ordering: 0 = q (Sigma), 1 = g
-            delta_p[0, 0] = dp_vec[3]  # dPqq
-            delta_p[0, 1] = dp_vec[2]  # dPqg
-            delta_p[1, 0] = dp_vec[1]  # dPgq
-            delta_p[1, 1] = dp_vec[0]  # dPgg
-            gamma_summed -= delta_p / a_half
-        ln = gamma_summed / beta_summed * delta_a
-        ek = np.ascontiguousarray(ad.exp_matrix_2D(ln)[0])
-        e = ek @ e
+            g_gg -= dp_vec[0] / a_half
+            g_gq -= dp_vec[1] / a_half
+            g_qg -= dp_vec[2] / a_half
+            g_qq -= dp_vec[3] / a_half
+        step = delta_a / beta_summed
+        g_qq *= step
+        g_qg *= step
+        g_gq *= step
+        g_gg *= step
+        # eigenvalues
+        diff = g_qq - g_gg
+        det = np.sqrt(diff * diff + 4.0 * g_qg * g_gq)
+        lambda_p = 0.5 * (g_qq + g_gg + det)
+        lambda_m = 0.5 * (g_qq + g_gg - det)
+        # exponential
+        exp_p = np.exp(lambda_p) / det
+        exp_m = np.exp(lambda_m) / det
+        k_qq = exp_p * (g_qq - lambda_m) - exp_m * (g_qq - lambda_p)
+        k_gg = exp_p * (g_gg - lambda_m) - exp_m * (g_gg - lambda_p)
+        k_qg = (exp_p - exp_m) * g_qg
+        k_gq = (exp_p - exp_m) * g_gq
+        # path ordering: later steps to the left
+        e_qq, e_qg, e_gq, e_gg = (
+            k_qq * e_qq + k_qg * e_gq,
+            k_qq * e_qg + k_qg * e_gg,
+            k_gq * e_qq + k_gg * e_gq,
+            k_gq * e_qg + k_gg * e_gg,
+        )
         al = ah
+    e = np.empty((2, 2), dtype=np.complex128)
+    e[0, 0] = e_qq
+    e[0, 1] = e_qg
+    e[1, 0] = e_gq
+    e[1, 1] = e_gg
     return e
 
 
@@ -601,8 +631,16 @@ def eko_truncated(gamma_singlet, a1, a0, beta, order):
 # NOTE (HELL): cache stays ON -- see eko_iterate above.
 @nb.njit(cache=True)
 def dispatcher(  # pylint: disable=too-many-return-statements
-    order, method, gamma_singlet, a1, a0, nf, ev_op_iterations, ev_op_max_order,
-    n=0j, use_hell=False,
+    order,
+    method,
+    gamma_singlet,
+    a1,
+    a0,
+    nf,
+    ev_op_iterations,
+    ev_op_max_order,
+    n=0j,
+    use_hell=False,
 ):
     """Determine used kernel and call it.
 
@@ -652,9 +690,7 @@ def dispatcher(  # pylint: disable=too-many-return-statements
             "small-x resummation is only implemented for iterate-* methods"
         )
     if use_hell and order[0] == 1:
-        raise NotImplementedError(
-            "small-x resummation requires at least NLO evolution"
-        )
+        raise NotImplementedError("small-x resummation requires at least NLO evolution")
 
     # use always exact in LO
     if order[0] == 1:

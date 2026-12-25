@@ -13,10 +13,9 @@ from .. import hell
 from .. import scale_variations as sv
 from ..io.types import InversionMethod
 from ..matchings import Segment
-from . import Managers, Operator
-from .quad_ker import MatchingMethods
+from . import SINGLET_PIDS, Managers, Operator
+from .quad_ker import MatchingMethods, kernel_ome
 from .quad_ker import quad_ker_ome as quad_ker
-from .quad_ker import kernel_ome
 
 logger = logging.getLogger(__name__)
 
@@ -177,26 +176,23 @@ class OperatorMatrixElement(Operator):
             use_hell=self.use_hell,
         )
 
-    def kernel_partial(self, label, logx):
-        """Partially initialized matching kernel element (no basis function) for the memoised integration."""
-        return functools.partial(
-            kernel_ome,
-            order=self.order,
-            mode0=label[0],
-            mode1=label[1],
-            is_log=self.int_disp.log,
-            logx=logx,
-            a_s=self.a_s,
-            nf=self.nf,
-            L=self.L,
-            sv_mode=int(self.sv_mode),
-            Lsv=np.log(self.xif2),
-            backward_method=int(self.backward_method),
-            is_msbar=self.is_msbar,
-            is_polarized=self.config["polarized"],
-            is_time_like=self.config["time_like"],
-            use_hell=self.use_hell,
-        )
+    @staticmethod
+    def shared_kernel(*args, **kwargs):
+        """Evaluate the kernel elements of a sector."""
+        return kernel_ome(*args, **kwargs)
+
+    def label_groups(self):
+        """Group the labels computed by a single kernel evaluation.
+
+        Returns
+        -------
+        dict
+            list of groups for each Mellin path (singlet or not)
+        """
+        paths = {}
+        for label in self.labels:
+            paths.setdefault(label[0] in SINGLET_PIDS, [[]])[0].append(label)
+        return paths
 
     @property
     def a_s(self):

@@ -110,6 +110,38 @@ def select_QEDvalence_element(ker, mode0, mode1):
     return ker[index1, index2]
 
 
+@nb.njit(cache=True)
+def ome_index(mode):
+    """Return the position of a sector in the matching matrices."""
+    # singlet: g, Sigma, h+; non-singlet: V, h-
+    if mode in (21, 200):
+        return 0
+    if mode in (100, 91):
+        return 1
+    return 2
+
+
+@nb.njit(cache=True)
+def select_ome_element(ker, mode0, mode1):
+    """Select element of the matching matrix.
+
+    Parameters
+    ----------
+    ker : numpy.ndarray
+        matching kernel
+    mode0 : int
+        id for first sector element
+    mode1 : int
+        id for second sector element
+
+    Returns
+    -------
+    complex
+        matching kernel element
+    """
+    return ker[ome_index(mode0), ome_index(mode1)]
+
+
 class MatchingMethods(enum.IntEnum):
     """Enumerate matching methods."""
 
@@ -384,6 +416,72 @@ def quad_ker_ad(
     return np.real(ker * integrand)
 
 
+@nb.njit(cache=True)
+def singlet_matrix_qcd(
+    ker_base,
+    order,
+    ev_method,
+    as1,
+    as0,
+    nf,
+    Lsv,
+    ev_op_iterations,
+    ev_op_max_order,
+    sv_mode,
+    is_threshold,
+    is_polarized,
+    is_time_like,
+    n3lo_ad_variation,
+    use_fhmruvv,
+    use_hell,
+):
+    """Compute the full singlet evolution kernel in pure QCD.
+
+    See :func:`quad_ker_qcd` for the arguments. The elements are selected by
+    :func:`select_singlet_element`.
+    """
+    if is_polarized:
+        if is_time_like:
+            raise NotImplementedError("Polarized, time-like is not implemented")
+        else:
+            gamma_singlet = ad_ps.gamma_singlet(order, ker_base.n, nf)
+    else:
+        if is_time_like:
+            gamma_singlet = ad_ut.gamma_singlet(order, ker_base.n, nf)
+        else:
+            gamma_singlet = ad_us.gamma_singlet(
+                order, ker_base.n, nf, n3lo_ad_variation, use_fhmruvv
+            )
+    # scale var exponentiated is directly applied on gamma
+    if sv_mode == sv.Modes.exponentiated:
+        gamma_singlet = sv_exponentiated.gamma_variation(gamma_singlet, order, nf, Lsv)
+    # NOTE (HELL): the Mellin variable and the resummation switch are
+    # forwarded so the a_s-dependent resummed correction can be
+    # evaluated inside the iterated exponentiation (see
+    # eko.kernels.singlet.eko_iterate).  The NON-SINGLET sectors below
+    # need no counterpart: the HELL corrections are of pure-singlet
+    # nature (Delta P_qq = CF/CA Delta P_qg acts democratically), so
+    # the exact NS solutions remain valid unchanged.
+    ker = s.dispatcher(
+        order,
+        ev_method,
+        gamma_singlet,
+        as1,
+        as0,
+        nf,
+        ev_op_iterations,
+        ev_op_max_order,
+        ker_base.n,
+        use_hell,
+    )
+    # scale var expanded is applied on the kernel
+    if sv_mode == sv.Modes.expanded and not is_threshold:
+        ker = np.ascontiguousarray(
+            sv_expanded.singlet_variation(gamma_singlet, as1, order, nf, Lsv, dim=2)
+        ) @ np.ascontiguousarray(ker)
+    return ker
+
+
 # NOTE (HELL): cache stays ON -- see quad_ker_ad above.
 @nb.njit(cache=True)
 def quad_ker_qcd(
@@ -450,47 +548,24 @@ def quad_ker_qcd(
     """
     # compute the actual evolution kernel for pure QCD
     if ker_base.is_singlet:
-        if is_polarized:
-            if is_time_like:
-                raise NotImplementedError("Polarized, time-like is not implemented")
-            else:
-                gamma_singlet = ad_ps.gamma_singlet(order, ker_base.n, nf)
-        else:
-            if is_time_like:
-                gamma_singlet = ad_ut.gamma_singlet(order, ker_base.n, nf)
-            else:
-                gamma_singlet = ad_us.gamma_singlet(
-                    order, ker_base.n, nf, n3lo_ad_variation, use_fhmruvv
-                )
-        # scale var exponentiated is directly applied on gamma
-        if sv_mode == sv.Modes.exponentiated:
-            gamma_singlet = sv_exponentiated.gamma_variation(
-                gamma_singlet, order, nf, Lsv
-            )
-        # NOTE (HELL): the Mellin variable and the resummation switch are
-        # forwarded so the a_s-dependent resummed correction can be
-        # evaluated inside the iterated exponentiation (see
-        # eko.kernels.singlet.eko_iterate).  The NON-SINGLET sectors below
-        # need no counterpart: the HELL corrections are of pure-singlet
-        # nature (Delta P_qq = CF/CA Delta P_qg acts democratically), so
-        # the exact NS solutions remain valid unchanged.
-        ker = s.dispatcher(
+        ker = singlet_matrix_qcd(
+            ker_base,
             order,
             ev_method,
-            gamma_singlet,
             as1,
             as0,
             nf,
+            Lsv,
             ev_op_iterations,
             ev_op_max_order,
-            ker_base.n,
+            sv_mode,
+            is_threshold,
+            is_polarized,
+            is_time_like,
+            n3lo_ad_variation,
+            use_fhmruvv,
             use_hell,
         )
-        # scale var expanded is applied on the kernel
-        if sv_mode == sv.Modes.expanded and not is_threshold:
-            ker = np.ascontiguousarray(
-                sv_expanded.singlet_variation(gamma_singlet, as1, order, nf, Lsv, dim=2)
-            ) @ np.ascontiguousarray(ker)
         ker = select_singlet_element(ker, mode0, mode1)
     else:
         if is_polarized:
@@ -517,6 +592,120 @@ def quad_ker_qcd(
         )
         if sv_mode == sv.Modes.expanded and not is_threshold:
             ker = sv_expanded.non_singlet_variation(gamma_ns, as1, order, nf, Lsv) * ker
+    return ker
+
+
+@nb.njit(cache=True)
+def singlet_matrix_qed(
+    ker_base,
+    order,
+    ev_method,
+    as_list,
+    mu2_to,
+    a_half,
+    alphaem_running,
+    nf,
+    Lsv,
+    ev_op_iterations,
+    ev_op_max_order,
+    sv_mode,
+    is_threshold,
+    n3lo_ad_variation,
+    use_fhmruvv,
+    use_hell,
+):
+    """Compute the full singlet evolution kernel in QEDxQCD.
+
+    See :func:`quad_ker_qed` for the arguments. The elements are selected by
+    :func:`select_QEDsinglet_element`.
+    """
+    gamma_s = ad_us.gamma_singlet_qed(
+        order, ker_base.n, nf, n3lo_ad_variation, use_fhmruvv
+    )
+    # scale var exponentiated is directly applied on gamma
+    if sv_mode == sv.Modes.exponentiated:
+        gamma_s = sv_exponentiated.gamma_variation_qed(
+            gamma_s, order, nf, lepton_number(mu2_to), Lsv, alphaem_running
+        )
+    # NOTE (HELL): the Mellin variable and the resummation switch are
+    # forwarded so the a_s-dependent resummed correction can be
+    # embedded in the (g, gamma, Sigma, Sigma_Delta) block inside the
+    # iterated exponentiation (see eko.kernels.singlet_qed).  The
+    # QED valence and non-singlet sectors below need no counterpart
+    # (the HELL corrections are pure-singlet).
+    ker = qed_s.dispatcher(
+        order,
+        ev_method,
+        gamma_s,
+        as_list,
+        a_half,
+        nf,
+        ev_op_iterations,
+        ev_op_max_order,
+        ker_base.n,
+        use_hell,
+    )
+    # scale var expanded is applied on the kernel
+    # TODO : in this way a_half[-1][1] is the aem value computed in
+    # the middle point of the last step. Instead we want aem computed in mu2_final.
+    # However the distance between the two is very small and affects only the running aem
+    if sv_mode == sv.Modes.expanded and not is_threshold:
+        ker = np.ascontiguousarray(
+            sv_expanded.singlet_variation_qed(
+                gamma_s, as_list[-1], a_half[-1][1], alphaem_running, order, nf, Lsv
+            )
+        ) @ np.ascontiguousarray(ker)
+    return ker
+
+
+@nb.njit(cache=True)
+def valence_matrix_qed(
+    ker_base,
+    order,
+    ev_method,
+    as_list,
+    mu2_to,
+    a_half,
+    alphaem_running,
+    nf,
+    Lsv,
+    ev_op_iterations,
+    ev_op_max_order,
+    sv_mode,
+    is_threshold,
+    n3lo_ad_variation,
+    use_fhmruvv,
+):
+    """Compute the full valence evolution kernel in QEDxQCD.
+
+    See :func:`quad_ker_qed` for the arguments. The elements are selected by
+    :func:`select_QEDvalence_element`.
+    """
+    gamma_v = ad_us.gamma_valence_qed(
+        order, ker_base.n, nf, n3lo_ad_variation, use_fhmruvv
+    )
+    # scale var exponentiated is directly applied on gamma
+    if sv_mode == sv.Modes.exponentiated:
+        gamma_v = sv_exponentiated.gamma_variation_qed(
+            gamma_v, order, nf, lepton_number(mu2_to), Lsv, alphaem_running
+        )
+    ker = qed_v.dispatcher(
+        order,
+        ev_method,
+        gamma_v,
+        as_list,
+        a_half,
+        nf,
+        ev_op_iterations,
+        ev_op_max_order,
+    )
+    # scale var expanded is applied on the kernel
+    if sv_mode == sv.Modes.expanded and not is_threshold:
+        ker = np.ascontiguousarray(
+            sv_expanded.valence_variation_qed(
+                gamma_v, as_list[-1], a_half[-1][1], alphaem_running, order, nf, Lsv
+            )
+        ) @ np.ascontiguousarray(ker)
     return ker
 
 
@@ -594,69 +783,43 @@ def quad_ker_qed(
     """
     # compute the actual evolution kernel for QEDxQCD
     if ker_base.is_QEDsinglet:
-        gamma_s = ad_us.gamma_singlet_qed(
-            order, ker_base.n, nf, n3lo_ad_variation, use_fhmruvv
-        )
-        # scale var exponentiated is directly applied on gamma
-        if sv_mode == sv.Modes.exponentiated:
-            gamma_s = sv_exponentiated.gamma_variation_qed(
-                gamma_s, order, nf, lepton_number(mu2_to), Lsv, alphaem_running
-            )
-        # NOTE (HELL): the Mellin variable and the resummation switch are
-        # forwarded so the a_s-dependent resummed correction can be
-        # embedded in the (g, gamma, Sigma, Sigma_Delta) block inside the
-        # iterated exponentiation (see eko.kernels.singlet_qed).  The
-        # QED valence and non-singlet sectors below need no counterpart
-        # (the HELL corrections are pure-singlet).
-        ker = qed_s.dispatcher(
+        ker = singlet_matrix_qed(
+            ker_base,
             order,
             ev_method,
-            gamma_s,
             as_list,
+            mu2_to,
             a_half,
+            alphaem_running,
             nf,
+            Lsv,
             ev_op_iterations,
             ev_op_max_order,
-            ker_base.n,
+            sv_mode,
+            is_threshold,
+            n3lo_ad_variation,
+            use_fhmruvv,
             use_hell,
         )
-        # scale var expanded is applied on the kernel
-        # TODO : in this way a_half[-1][1] is the aem value computed in
-        # the middle point of the last step. Instead we want aem computed in mu2_final.
-        # However the distance between the two is very small and affects only the running aem
-        if sv_mode == sv.Modes.expanded and not is_threshold:
-            ker = np.ascontiguousarray(
-                sv_expanded.singlet_variation_qed(
-                    gamma_s, as_list[-1], a_half[-1][1], alphaem_running, order, nf, Lsv
-                )
-            ) @ np.ascontiguousarray(ker)
         ker = select_QEDsinglet_element(ker, mode0, mode1)
     elif ker_base.is_QEDvalence:
-        gamma_v = ad_us.gamma_valence_qed(
-            order, ker_base.n, nf, n3lo_ad_variation, use_fhmruvv
-        )
-        # scale var exponentiated is directly applied on gamma
-        if sv_mode == sv.Modes.exponentiated:
-            gamma_v = sv_exponentiated.gamma_variation_qed(
-                gamma_v, order, nf, lepton_number(mu2_to), Lsv, alphaem_running
-            )
-        ker = qed_v.dispatcher(
+        ker = valence_matrix_qed(
+            ker_base,
             order,
             ev_method,
-            gamma_v,
             as_list,
+            mu2_to,
             a_half,
+            alphaem_running,
             nf,
+            Lsv,
             ev_op_iterations,
             ev_op_max_order,
+            sv_mode,
+            is_threshold,
+            n3lo_ad_variation,
+            use_fhmruvv,
         )
-        # scale var expanded is applied on the kernel
-        if sv_mode == sv.Modes.expanded and not is_threshold:
-            ker = np.ascontiguousarray(
-                sv_expanded.valence_variation_qed(
-                    gamma_v, as_list[-1], a_half[-1][1], alphaem_running, order, nf, Lsv
-                )
-            ) @ np.ascontiguousarray(ker)
         ker = select_QEDvalence_element(ker, mode0, mode1)
     else:
         gamma_ns = ad_us.gamma_ns_qed(
@@ -760,11 +923,9 @@ def quad_ker_ome(
     integrand = ker_base.integrand(areas)
     if integrand == 0.0:
         return 0.0
-    ker = ome_ker(
+    ker = ome_matrix(
         ker_base,
         order,
-        mode0,
-        mode1,
         a_s,
         nf,
         L,
@@ -776,16 +937,15 @@ def quad_ker_ome(
         is_time_like,
         use_hell,
     )
+    ker = select_ome_element(ker, mode0, mode1)
     # recombine everything
     return np.real(ker * integrand)
 
 
 @nb.njit(cache=True)
-def ome_ker(
+def ome_matrix(
     ker_base,
     order,
-    mode0,
-    mode1,
     a_s,
     nf,
     L,
@@ -797,14 +957,13 @@ def ome_ker(
     is_time_like,
     use_hell,
 ):
-    """Matching kernel element (complex) at the Mellin point of ``ker_base``.
+    """Compute the matching kernel matrix at the Mellin point of `ker_base`.
 
-    Split out of :func:`quad_ker_ome` (same code) so that the kernel-memoised integration
-    (:func:`kernel_ome`) can evaluate it without a basis function.
+    See :func:`quad_ker_ome` for the arguments. The elements are selected by
+    :func:`select_ome_element`.
     """
     # compute the ome
     if ker_base.is_singlet or ker_base.is_QEDsinglet:
-        indices = {21: 0, 100: 1, 90: 2}
         if is_polarized:
             if is_time_like:
                 raise NotImplementedError("Polarized, time-like is not implemented")
@@ -815,7 +974,6 @@ def ome_ker(
             else:
                 A = ome_us.A_singlet(order, ker_base.n, nf, L, is_msbar)
     else:
-        indices = {200: 0, 91: 1}
         if is_polarized:
             if is_time_like:
                 raise NotImplementedError("Polarized, time-like is not implemented")
@@ -885,57 +1043,219 @@ def ome_ker(
             ker[2, 0] += dp_vec[4]  # Delta K_hg:  h+ <- g
             ker[2, 1] += dp_vec[5]  # Delta K_hq:  h+ <- Sigma
 
-    # select the needed matrix element
-    return ker[indices[mode0], indices[mode1]]
-
-
-# ---------------------------------------------------------------------------
-# Kernel memoisation (opt-in, EKO_SHARED_KERNEL=1): scalar pieces of quad_ker_ad / quad_ker_ome, so that the
-# basis-function factor is computed per call while the (expensive) kernel is cached per quadrature point u.
-# ---------------------------------------------------------------------------
-
-
-@nb.njit(cache=True)
-def basis_integrand(u, is_log, logx, mode0, areas):
-    """Mellin-inversion factor of one basis function, as in :func:`quad_ker_ad` / :func:`quad_ker_ome`."""
-    ker_base = QuadKerBase(u, is_log, logx, mode0)
-    return complex(ker_base.integrand(areas))
+    return ker
 
 
 @nb.njit(cache=True)
 def kernel_ad(
-    u, order, mode0, mode1, ev_method, is_log, logx, as_list, mu2_from, mu2_to, a_half, alphaem_running, nf, Lsv,
-    ev_op_iterations, ev_op_max_order, sv_mode, is_threshold, n3lo_ad_variation, is_polarized, is_time_like,
-    use_fhmruvv, use_hell=False,
+    us,
+    modes0,
+    modes1,
+    order,
+    ev_method,
+    is_log,
+    logx,
+    as_list,
+    mu2_from,
+    mu2_to,
+    a_half,
+    alphaem_running,
+    nf,
+    Lsv,
+    ev_op_iterations,
+    ev_op_max_order,
+    sv_mode,
+    is_threshold,
+    n3lo_ad_variation,
+    is_polarized,
+    is_time_like,
+    use_fhmruvv,
+    use_hell,
 ):
-    """Evolution kernel element at u (complex), exactly as computed inside :func:`quad_ker_ad`."""
-    ker_base = QuadKerBase(u, is_log, logx, mode0)
-    if order[1] == 0:
-        return complex(
-            quad_ker_qcd(
-                ker_base, order, mode0, mode1, ev_method, as_list[-1], as_list[0], nf, Lsv, ev_op_iterations,
-                ev_op_max_order, sv_mode, is_threshold, is_polarized, is_time_like, n3lo_ad_variation, use_fhmruvv,
+    """Evolution kernel elements of a sector, without basis function.
+
+    Parameters
+    ----------
+    us : numpy.ndarray
+        quad arguments
+    modes0 : numpy.ndarray
+        pids for the first sector elements
+    modes1 : numpy.ndarray
+        pids for the second sector elements; all elements have to belong to
+        the same matrix or there has to be a single one
+
+    See :func:`quad_ker_ad` for the other arguments.
+
+    Returns
+    -------
+    numpy.ndarray
+        kernel (quad argument, element)
+    """
+    out = np.empty((len(us), len(modes0)), dtype=np.complex128)
+    for p, u in enumerate(us):
+        ker_base = QuadKerBase(u, is_log, logx, modes0[0])
+        if order[1] == 0:
+            if ker_base.is_singlet:
+                ker = singlet_matrix_qcd(
+                    ker_base,
+                    order,
+                    ev_method,
+                    as_list[-1],
+                    as_list[0],
+                    nf,
+                    Lsv,
+                    ev_op_iterations,
+                    ev_op_max_order,
+                    sv_mode,
+                    is_threshold,
+                    is_polarized,
+                    is_time_like,
+                    n3lo_ad_variation,
+                    use_fhmruvv,
+                    use_hell,
+                )
+                for i in range(len(modes0)):
+                    out[p, i] = select_singlet_element(ker, modes0[i], modes1[i])
+            else:
+                out[p, 0] = quad_ker_qcd(
+                    ker_base,
+                    order,
+                    modes0[0],
+                    modes1[0],
+                    ev_method,
+                    as_list[-1],
+                    as_list[0],
+                    nf,
+                    Lsv,
+                    ev_op_iterations,
+                    ev_op_max_order,
+                    sv_mode,
+                    is_threshold,
+                    is_polarized,
+                    is_time_like,
+                    n3lo_ad_variation,
+                    use_fhmruvv,
+                    use_hell,
+                )
+        elif ker_base.is_QEDsinglet:
+            ker_s = singlet_matrix_qed(
+                ker_base,
+                order,
+                ev_method,
+                as_list,
+                mu2_to,
+                a_half,
+                alphaem_running,
+                nf,
+                Lsv,
+                ev_op_iterations,
+                ev_op_max_order,
+                sv_mode,
+                is_threshold,
+                n3lo_ad_variation,
+                use_fhmruvv,
                 use_hell,
             )
-        )
-    return complex(
-        quad_ker_qed(
-            ker_base, order, mode0, mode1, ev_method, as_list, mu2_from, mu2_to, a_half, alphaem_running, nf, Lsv,
-            ev_op_iterations, ev_op_max_order, sv_mode, is_threshold, n3lo_ad_variation, use_fhmruvv, use_hell,
-        )
-    )
+            for i in range(len(modes0)):
+                out[p, i] = select_QEDsinglet_element(ker_s, modes0[i], modes1[i])
+        elif ker_base.is_QEDvalence:
+            ker_v = valence_matrix_qed(
+                ker_base,
+                order,
+                ev_method,
+                as_list,
+                mu2_to,
+                a_half,
+                alphaem_running,
+                nf,
+                Lsv,
+                ev_op_iterations,
+                ev_op_max_order,
+                sv_mode,
+                is_threshold,
+                n3lo_ad_variation,
+                use_fhmruvv,
+            )
+            for i in range(len(modes0)):
+                out[p, i] = select_QEDvalence_element(ker_v, modes0[i], modes1[i])
+        else:
+            out[p, 0] = quad_ker_qed(
+                ker_base,
+                order,
+                modes0[0],
+                modes1[0],
+                ev_method,
+                as_list,
+                mu2_from,
+                mu2_to,
+                a_half,
+                alphaem_running,
+                nf,
+                Lsv,
+                ev_op_iterations,
+                ev_op_max_order,
+                sv_mode,
+                is_threshold,
+                n3lo_ad_variation,
+                use_fhmruvv,
+                use_hell,
+            )
+    return out
 
 
 @nb.njit(cache=True)
 def kernel_ome(
-    u, order, mode0, mode1, is_log, logx, a_s, nf, L, sv_mode, Lsv, backward_method, is_msbar, is_polarized,
-    is_time_like, use_hell=False,
+    us,
+    modes0,
+    modes1,
+    order,
+    is_log,
+    logx,
+    a_s,
+    nf,
+    L,
+    sv_mode,
+    Lsv,
+    backward_method,
+    is_msbar,
+    is_polarized,
+    is_time_like,
+    use_hell,
 ):
-    """Matching kernel element at u (complex), exactly as computed inside :func:`quad_ker_ome`."""
-    ker_base = QuadKerBase(u, is_log, logx, mode0)
-    return complex(
-        ome_ker(
-            ker_base, order, mode0, mode1, a_s, nf, L, sv_mode, Lsv, backward_method, is_msbar, is_polarized,
-            is_time_like, use_hell,
+    """Matching kernel elements of a sector, without basis function.
+
+    Parameters
+    ----------
+    us : numpy.ndarray
+        quad arguments
+    modes0 : numpy.ndarray
+        pids for the first sector elements
+    modes1 : numpy.ndarray
+        pids for the second sector elements, all in the same matrix
+
+    See :func:`quad_ker_ome` for the other arguments.
+
+    Returns
+    -------
+    numpy.ndarray
+        kernel (quad argument, element)
+    """
+    out = np.empty((len(us), len(modes0)), dtype=np.complex128)
+    for p, u in enumerate(us):
+        ker = ome_matrix(
+            QuadKerBase(u, is_log, logx, modes0[0]),
+            order,
+            a_s,
+            nf,
+            L,
+            sv_mode,
+            Lsv,
+            backward_method,
+            is_msbar,
+            is_polarized,
+            is_time_like,
+            use_hell,
         )
-    )
+        for i in range(len(modes0)):
+            out[p, i] = select_ome_element(ker, modes0[i], modes1[i])
+    return out
