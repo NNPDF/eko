@@ -5,7 +5,7 @@ import pytest
 from scipy import integrate
 
 from eko import interpolation
-from eko.evolution_operator import Operator, shared
+from eko.evolution_operator import Operator, shared, shared_kernel_enabled
 from eko.evolution_operator.operator_matrix_element import OperatorMatrixElement
 from eko.io.types import InversionMethod, ScaleVariationsMethod
 from eko.matchings import Segment
@@ -22,7 +22,7 @@ def compare(op, monkeypatch, points=(2,)):
     """Compare all integrals at the given output points."""
     logxs = np.log(op.int_disp.xgrid.raw)
     for k in points:
-        monkeypatch.delenv("EKO_SHARED_KERNEL", raising=False)
+        monkeypatch.setenv("EKO_SHARED_KERNEL", "0")
         default = op.run_op_integration((k, logxs[k]))
         monkeypatch.setenv("EKO_SHARED_KERNEL", "1")
         new = op.run_op_integration((k, logxs[k]))
@@ -63,6 +63,7 @@ def make(cls, theory_card, operator_card, configs, *args):
             ModSV=ScaleVariationsMethod.EXPONENTIATED,
             xif2=2.0,
         ),
+        dict(order=(4, 0), method="iterate-exact", ev_op_iterations=2),
         dict(order=(2, 0), polarized=True),
         dict(order=(2, 0), time_like=True),
         dict(order=(2, 0), debug_skip_singlet=True),
@@ -92,6 +93,54 @@ def test_small_x(log, theory_card, operator_card, monkeypatch):
         Segment(10.0, 1e4, 4),
     )
     compare(op, monkeypatch, points=[0])
+
+
+@pytest.mark.parametrize("log", [True, False])
+def test_many_areas(log, theory_card, operator_card, monkeypatch):
+    # more areas than those kept in memory at the same time
+    operator_card.xgrid = interpolation.XGrid(np.linspace(0.05, 1.0, 16), log=log)
+    op = make(
+        Operator,
+        theory_card,
+        operator_card,
+        dict(order=(1, 0)),
+        Segment(10.0, 100.0, 4),
+    )
+    n_areas = len(op.int_disp.xgrid) - 1
+    slots = shared.basis_arrays(op.int_disp)[0].shape[1] + 2
+    assert n_areas > 2 * slots
+    compare(op, monkeypatch, points=[0, 7])
+
+
+def test_pool(theory_card, operator_card, monkeypatch):
+    """The parallel computation starts with a warm-up in the parent process."""
+    operator_card.xgrid = interpolation.XGrid([0.1, 0.4, 0.7, 1.0])
+    res = {}
+    for shared_kernel in "01":
+        monkeypatch.setenv("EKO_SHARED_KERNEL", shared_kernel)
+        op = make(
+            Operator,
+            theory_card,
+            operator_card,
+            dict(order=(1, 0), n_integration_cores=2),
+            Segment(10.0, 100.0, 4),
+        )
+        op.compute()
+        res[shared_kernel] = op.op_members
+    assert list(res["0"]) == list(res["1"])
+    for label, member in res["0"].items():
+        np.testing.assert_allclose(
+            res["1"][label].value, member.value, rtol=1e-9, atol=1e-11
+        )
+
+
+def test_switch(monkeypatch):
+    monkeypatch.delenv("EKO_SHARED_KERNEL", raising=False)
+    assert shared_kernel_enabled()
+    monkeypatch.setenv("EKO_SHARED_KERNEL", "1")
+    assert shared_kernel_enabled()
+    monkeypatch.setenv("EKO_SHARED_KERNEL", "0")
+    assert not shared_kernel_enabled()
 
 
 @pytest.mark.parametrize("backward", [False, True])
@@ -147,3 +196,64 @@ def test_qk21(f):
     nodes = shared.interval_nodes(0.5, 0.95)
     res = shared.qk21(np.array([f(u) for u in nodes]), 0.5, 0.95)
     np.testing.assert_allclose(res[:2], ref[:2], rtol=1e-12)
+
+
+def _noise(x):
+    """Reproducible noise, on which no integration can converge."""
+    return np.random.default_rng(int(x * 2**60)).normal()
+
+
+INTEGRANDS = {
+    "smooth": lambda x, c, w: np.exp(-c * x),
+    "oscillating": lambda x, c, w: np.cos(w * x),
+    "algebraic": lambda x, c, w: (abs(x - c) + 1e-300) ** (-0.9 * c),
+    "logarithmic": lambda x, c, w: np.log(abs(x - c) + 1e-300),
+    "peak": lambda x, c, w: 1.0 / ((x - c) ** 2 + 1.0 / w**2),
+    "step": lambda x, c, w: np.sign(x - c),
+    "irregular": lambda x, c, w: np.sin(1.0 / (abs(x - c) + 1.0 / w)),
+    "noise": lambda x, c, w: _noise(x),
+    # roundoff is detected while extrapolating
+    "singular and noise": lambda x, c, w: (
+        (abs(x - c) + 1e-300) ** (-0.9 * c) * (1.0 + 1e-3 / w * _noise(x))
+    ),
+    "smooth and noise": lambda x, c, w: np.exp(x) + 10.0 / w * _noise(x),
+}
+
+
+@pytest.mark.parametrize("name", INTEGRANDS)
+def test_qags(name, monkeypatch):
+    """Compare with QUADPACK, including all the ways not to converge."""
+
+    def trivial_basis(tree, iv, j, *_args):
+        tree.basis_id[iv] = j
+        tree.basis[iv] = 1.0
+        tree.basis_nonzero[iv] = True
+
+    # needs numba to be disabled, as in all tests
+    monkeypatch.setattr(shared, "compute_basis", trivial_basis)
+    basis = (np.zeros((1, 1, 3)), np.array([1]), np.array([[[0, 1]]]))
+    rng = np.random.default_rng(1)
+    for _ in range(25):
+        c = rng.uniform()
+        w = 10 ** rng.uniform(0, 4)
+        limit = int(rng.choice([2, 5, 10, 50, 100]))
+        epsabs = rng.choice([1e-12, 1e-3])
+        epsrel = rng.choice([1e-5, 1e-10])
+        interval = (rng.choice([0.0, 0.5]), 0.95)
+
+        def f(x, c=c, w=w):
+            return INTEGRANDS[name](x, c, w)
+
+        ref = integrate.quad(
+            f, *interval, epsabs=epsabs, epsrel=epsrel, limit=limit, full_output=1
+        )
+        res, _ = shared.integrate_labels(
+            [(lambda us, f=f: np.array([[f(u)] for u in us], dtype=complex), 1)],
+            basis,
+            -1.0,
+            True,
+            True,
+            interval,
+            (epsabs, epsrel, limit),
+        )
+        np.testing.assert_allclose(res[0, 0], ref[:2], rtol=1e-12, err_msg=f"{c} {w}")

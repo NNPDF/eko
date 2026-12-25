@@ -374,6 +374,7 @@ class TestOperator:
         # setup objs
         o = Operator(_evolve_configs(f), _managers(f), Segment(2.0, 2.0, 3))
         # fake quad
+        monkeypatch.setenv("EKO_SHARED_KERNEL", "0")
         v = 0.1234
         monkeypatch.setattr(
             scipy.integrate, "quad", lambda *args, v=v, **kwargs: (v, 0.56)
@@ -393,6 +394,7 @@ class TestOperator:
         f = FakeEKO(tcard, ocard)
         o = Operator(_evolve_configs(f), _managers(f), Segment(2.0, 10.0, 3))
         # fake quad
+        monkeypatch.setenv("EKO_SHARED_KERNEL", "0")
         monkeypatch.setattr(
             scipy.integrate, "quad", lambda *args, **kwargs: np.random.rand(2)
         )

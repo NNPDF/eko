@@ -98,10 +98,8 @@ def test_ekos_product_errors():
     np.testing.assert_allclose(err, product_error(np.abs(ops)))
 
 
-def test_ekos_product_order(tmp_path, monkeypatch):
+def test_ekos_product_order(tmp_path):
     """Two consecutive evolutions have to reproduce the direct one."""
-    # just to be faster
-    monkeypatch.setenv("EKO_SHARED_KERNEL", "1")
     xgrid = np.concatenate([np.geomspace(1e-3, 0.1, 10)[:-1], np.linspace(0.1, 1, 16)])
     # the singlet kernels at different scales do not commute starting from NLO
     theory = cards.example.theory()

@@ -18,8 +18,12 @@ Items without prefix refer to a global change.
 ### Added
 - py: QED beta function coefficient `beta_qed((2, 2))` at $\mathcal{O}(a_{em}^2 a_s^2)$ ([#510](https://github.com/NNPDF/eko/issues/510))
 
+### Changed
+- py: Share the evaluations of kernels and interpolation functions among all Mellin inversion integrals of an output point. The integrals are unchanged; set `EKO_SHARED_KERNEL=0` to use `scipy.integrate.quad` for each of them
+- py: Speed up the iterated singlet solution and the joining of operators
+
 ### Fixed
-- py: Propagate integration errors with the absolute value of the weights in all rotations and products of operators and in the application to PDFs, they could become negative
+- py: Propagate integration errors with the absolute value of the weights in all rotations and products of operators and in the application to PDFs, they could become negative. Errors no longer cancel, so they are in general larger than before
 - py: Fix the order of the operators in `ekobox.utils.ekos_product`: the initial EKO now acts before the final one
 - Improve tar extraction method. Thank you Dilanka Kaushal Hewage (@r3vpwnx). ([#599](https://github.com/NNPDF/eko/pull/599))
 - Support NumPy scalars in runcards and operator headers ([#609](https://github.com/NNPDF/eko/pull/609))

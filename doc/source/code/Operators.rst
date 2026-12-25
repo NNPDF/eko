@@ -37,6 +37,10 @@ The classes are nested as follows:
     * uses the 3-dimensional :ref:`theory/FlavorSpace:Operator Anomalous Dimension Basis`
     * its :class:`~eko.member.OpMember` are only valid in the current
       threshold area
+    * computes the Mellin inversion integrals with :mod:`~eko.evolution_operator.shared`:
+      all the integrals for a given output point share the evaluations of the kernels and of the
+      interpolation functions. The algorithm is the one of :func:`scipy.integrate.quad`, which can be used
+      directly, as a (much slower) cross-check, by setting the environment variable ``EKO_SHARED_KERNEL=0``
 
 - :class:`~eko.evolution_operator.physical.PhysicalOperator` / :class:`~eko.evolution_operator.matching_condition.MatchingCondition`
 

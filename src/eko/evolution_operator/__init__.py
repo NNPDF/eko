@@ -39,8 +39,13 @@ VALENCE_PIDS = (10200, 10204)
 
 
 def shared_kernel_enabled():
-    """Whether the kernels are shared among integrals (``EKO_SHARED_KERNEL=1``)."""
-    return os.environ.get("EKO_SHARED_KERNEL", "0") == "1"
+    """Whether the kernels are shared among integrals.
+
+    This is the default, see :mod:`.shared`. Setting the environment variable
+    ``EKO_SHARED_KERNEL=0`` selects one :func:`scipy.integrate.quad` call per
+    integral instead. The integrals are the same, but it is much slower.
+    """
+    return os.environ.get("EKO_SHARED_KERNEL", "1") != "0"
 
 
 @dataclass(frozen=True)
@@ -398,7 +403,7 @@ class Operator(sv.ScaleVariationModeMixin):
         functools.partial
             partially initialized :func:`.quad_ker.kernel_ad`
         """
-        # the arguments are the same as in the default integrand
+        # the arguments are the same as in the plain integrand
         kwargs = dict(self.quad_ker(label=labels[0], logx=logx, areas=None).keywords)
         for key in ("mode0", "mode1", "areas"):
             del kwargs[key]
@@ -437,7 +442,7 @@ class Operator(sv.ScaleVariationModeMixin):
     def run_op_integration_shared(self, k, logx):
         """Compute the same integrals as :meth:`run_op_integration` sharing the kernels.
 
-        See :mod:`.shared`. Opt-in via ``EKO_SHARED_KERNEL=1``.
+        See :mod:`.shared` and :func:`shared_kernel_enabled`.
 
         Returns
         -------
@@ -461,7 +466,7 @@ class Operator(sv.ScaleVariationModeMixin):
             for entry, vals in zip(column, res):
                 entry.update(zip(sum(groups, []), map(tuple, vals)))
         logger.debug("%s: %d kernel evaluations", self.log_label, n_kernels)
-        # as in the default integration
+        # as in the plain integration
         return column[:-1] if k == self.grid_size - 1 else column
 
     def compute(self):

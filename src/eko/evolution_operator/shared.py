@@ -1,6 +1,6 @@
 r"""Mellin inversion of a whole output grid point with shared kernels.
 
-The default integration calls :func:`scipy.integrate.quad` once per basis
+The plain integration calls :func:`scipy.integrate.quad` once per basis
 function and sector element, and each call recomputes the evolution (or
 matching) kernel at every quadrature point. Here exactly the same integrals
 are computed, i.e. with the same algorithm (QUADPACK's QAGS), interval,
@@ -425,7 +425,7 @@ def apply_rule(tree, iv, label, buf):
     """Integrate a kernel element times the basis function factor on `iv`."""
     for p in range(NODES):
         basis = tree.basis[iv, p]
-        # as the default integrand: no kernel where the basis function vanishes
+        # as the plain integrand: no kernel where the basis function vanishes
         buf[p] = 0.0 if basis == 0.0 else (tree.ker[iv, p, label] * basis).real
     return qk21(buf, tree.a[iv], tree.b[iv])
 
