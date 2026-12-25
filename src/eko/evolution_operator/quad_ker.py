@@ -111,14 +111,24 @@ def select_QEDvalence_element(ker, mode0, mode1):
 
 
 @nb.njit(cache=True)
-def ome_index(mode):
-    """Return the position of a sector in the matching matrices."""
-    # singlet: g, Sigma, h+; non-singlet: V, h-
-    if mode in (21, 200):
-        return 0
-    if mode in (100, 91):
-        return 1
-    return 2
+def ome_index(mode, is_singlet):
+    """Return the position of a sector in the matching matrices.
+
+    These are (g, Sigma, h+) for the singlet and (V, h-) for the non-singlet.
+    """
+    if is_singlet:
+        if mode == 21:
+            return 0
+        if mode == 100:
+            return 1
+        if mode == 90:
+            return 2
+    else:
+        if mode == 200:
+            return 0
+        if mode == 91:
+            return 1
+    raise ValueError("PID does not belong to the matching sector")
 
 
 @nb.njit(cache=True)
@@ -139,7 +149,10 @@ def select_ome_element(ker, mode0, mode1):
     complex
         matching kernel element
     """
-    return ker[ome_index(mode0), ome_index(mode1)]
+    # the first PID also determines which matrix is computed; the size does not
+    # tell the sector, since the time-like non-singlet matrix is 3x3
+    is_singlet = mode0 in (21, 100, 90)
+    return ker[ome_index(mode0, is_singlet), ome_index(mode1, is_singlet)]
 
 
 class MatchingMethods(enum.IntEnum):

@@ -7,6 +7,7 @@ from scipy import integrate
 from eko import interpolation
 from eko.evolution_operator import Operator, shared, shared_kernel_enabled
 from eko.evolution_operator.operator_matrix_element import OperatorMatrixElement
+from eko.evolution_operator.quad_ker import select_ome_element
 from eko.io.types import InversionMethod, ScaleVariationsMethod
 from eko.matchings import Segment
 from eko.runner.parts import _evolve_configs, _managers
@@ -161,6 +162,12 @@ def test_matching(backward, log, theory_card, operator_card, monkeypatch):
     compare(op, monkeypatch)
 
 
+def test_matching_time_like(theory_card, operator_card, monkeypatch):
+    configs = dict(matching_order=(1, 0), backward_inversion=None, time_like=True)
+    args = (configs, 3, 10.0, False, 0.0, False)
+    compare(make(OperatorMatrixElement, theory_card, operator_card, *args), monkeypatch)
+
+
 def test_groups(theory_card, operator_card):
     op = make(
         Operator,
@@ -173,6 +180,18 @@ def test_groups(theory_card, operator_card):
     # a singlet matrix and three independent non-singlet kernels
     assert [len(g) for g in groups[True]] == [4]
     assert [len(g) for g in groups[False]] == [1, 1, 1]
+
+
+def test_select_ome_element():
+    ker = np.arange(9).reshape(3, 3) + 0j
+    for modes in ((21, 100, 90), (200, 91)):
+        for i, mode0 in enumerate(modes):
+            for j, mode1 in enumerate(modes):
+                assert select_ome_element(ker, mode0, mode1) == ker[i, j]
+    # unknown or from the other sector
+    for modes in ((21, 22), (22, 21), (21, 200), (100, 91), (200, 100), (91, 90)):
+        with pytest.raises(ValueError, match="sector"):
+            select_ome_element(ker, *modes)
 
 
 def test_grow():
