@@ -47,6 +47,8 @@ def _dot4(op1: npt.NDArray, op2: npt.NDArray) -> npt.NDArray:
     Doing this explicitly allows for BLAS to be used, which is an order of
     magnitude faster than the equivalent ``einsum("aibj,bjck->aick")``.
     """
+    if op1.shape[2:] != op2.shape[:2]:
+        raise ValueError(f"incompatible operators: {op1.shape} and {op2.shape}")
     a, i, b, j = op1.shape
     _, _, c, k = op2.shape
     return (op1.reshape(a * i, b * j) @ op2.reshape(b * j, c * k)).reshape(a, i, c, k)
