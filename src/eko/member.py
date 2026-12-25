@@ -64,7 +64,8 @@ class OpMember:
     def __mul__(self, other):
         if not isinstance(other, Number):
             raise NotImplementedError(f"Can't multiply OpMember and {type(other)}")
-        return self.__class__(other * self.value, other * self.error)
+        # errors are absolute: they do not know about signs
+        return self.__class__(other * self.value, np.abs(other) * self.error)
 
     def __add__(self, operator_member):
         if isinstance(operator_member, Number):
@@ -266,6 +267,9 @@ class OperatorBase:
         fraction operator space.
 
         If `qed` is passed, the unified intrinsic basis is used.
+
+        The errors are propagated linearly, i.e. they are summed with the
+        absolute value of the weights, as in :mod:`eko.runner.operators`.
         """
         nf_in, nf_out = flavors.get_range(self.op_members.keys(), qed)
         len_pids = len(br.flavor_basis_pids)
@@ -298,7 +302,7 @@ class OperatorBase:
                         :,  # output momentum fraction
                         in_idx,  # input pid (position)
                         :,  # input momentum fraction
-                    ] += out_weight * (op.error * in_weight)
+                    ] += np.abs(out_weight * in_weight) * np.abs(op.error)
         return value_tensor, error_tensor
 
 

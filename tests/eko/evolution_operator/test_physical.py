@@ -147,6 +147,22 @@ class TestPhysicalOperator:
         np.testing.assert_allclose(vt[7, :, :, :], 0)
         np.testing.assert_allclose(vt[:, :, 7, :], 0)
 
+    def test_to_flavor_basis_tensor_errors(self):
+        # T3 = u+ - d+ comes with negative weights
+        ops = self._mkOM(3)
+        a = PhysicalOperator(
+            dict(zip(self._mkNames(("S.S", "T3.T3", "V3.V3")), ops)),
+            1,
+        )
+        vt, et = a.to_flavor_basis_tensor(False)
+        assert (vt < 0).any()
+        assert (et >= 0).all()
+        # u <- u: 1/(2 nf) for the singlet, 1/4 for the others
+        SS, T3T3, V3V3 = (np.abs(op.error) for op in ops)
+        np.testing.assert_allclose(et[8, :, 8, :], SS / 6 + (T3T3 + V3V3) / 4)
+        # u <- d: here the others have a negative weight
+        np.testing.assert_allclose(et[8, :, 9, :], et[8, :, 8, :])
+
     def test_to_flavor_basis_tensor_gg(self):
         (gg,) = self._mkOM(1)
         a = PhysicalOperator(

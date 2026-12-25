@@ -99,6 +99,10 @@ class TestOpMember:
         assert_almost_equal(c.error, mae * b)
         assert_almost_equal(d.value, ma * b)
         assert_almost_equal(d.error, mae * b)
+        # the error stays positive
+        for c in (a * -b, -b * a):
+            assert_almost_equal(c.value, -ma * b)
+            assert_almost_equal(c.error, mae * b)
 
         # errors
         # div is useless
