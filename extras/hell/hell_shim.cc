@@ -215,7 +215,14 @@ int hell_shim_init_nf(int nf);
 // Store the data-table directory and the damping parameters.
 // Returns 0 on success.  Must be called before hell_shim_init_nf.
 int hell_shim_load(const char* datapath, int damping, int dampingsqrt) {
-  g_datapath = datapath ? datapath : "";
+  const std::string path = datapath ? datapath : "";
+  if (path != g_datapath) {
+    // the HELLN objects hold the old tables: drop them, hell_shim_init_nf
+    // has to be called again (until then hell_shim_dp returns NaN)
+    g_cur = nullptr;
+    g_cache.clear();
+  }
+  g_datapath = path;
   HELLN::_damping = damping;
   HELLN::_dampingsqrt = dampingsqrt;
   // damping and tables may have changed

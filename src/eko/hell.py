@@ -186,6 +186,9 @@ def configure(shim=None, data=None, damping=(2, 4)):
         _load_shim(shim)
     if data is None:
         raise RuntimeError("hell: the HELLN data-table path is required")
+    # HELLN terminates the process if it does not find its tables
+    if not os.path.isdir(data):
+        raise RuntimeError(f"hell: the HELLN data-table path {data} does not exist")
     if _DSO.hell_shim_load(str(data).encode(), damping[0], damping[1]) != 0:
         raise RuntimeError(f"hell: cannot initialise shim with data path {data}")
     _ACTIVE = True
