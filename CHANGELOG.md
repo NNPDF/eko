@@ -20,6 +20,7 @@ Items without prefix refer to a global change.
 
 ### Fixed
 - py: Propagate integration errors with the absolute value of the weights in all rotations and products of operators, they could become negative
+- py: Fix the order of the operators in `ekobox.utils.ekos_product`: the initial EKO now acts before the final one
 - Improve tar extraction method. Thank you Dilanka Kaushal Hewage (@r3vpwnx). ([#599](https://github.com/NNPDF/eko/pull/599))
 - Support NumPy scalars in runcards and operator headers ([#609](https://github.com/NNPDF/eko/pull/609))
 

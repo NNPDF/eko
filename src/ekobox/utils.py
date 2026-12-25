@@ -20,6 +20,8 @@ def ekos_product(
 ):
     """Compute the product of two ekos.
 
+    The result evolves with `eko_ini` first and with `eko_fin` afterwards.
+
     Parameters
     ----------
     eko_ini :
@@ -65,13 +67,14 @@ def ekos_product(
         if q2 in eko_ini:
             continue
 
-        op = np.einsum(CONTRACTION, ope1_value, op2.operator)
+        # operators are (output, input): the final one acts after the initial one
+        op = np.einsum(CONTRACTION, op2.operator, ope1_value)
 
         if ope1_error is not None and op2.error is not None:
             # linear error propagation, see `eko.runner.operators`
             error = np.einsum(
-                CONTRACTION, np.abs(ope1_value), np.abs(op2.error)
-            ) + np.einsum(CONTRACTION, np.abs(ope1_error), np.abs(op2.operator))
+                CONTRACTION, np.abs(op2.operator), np.abs(ope1_error)
+            ) + np.einsum(CONTRACTION, np.abs(op2.error), np.abs(ope1_value))
         else:
             error = None
 
