@@ -112,7 +112,7 @@ def apply_pdf_flavor(
     grids, grid_errors = apply_grids(eko, input_pdfs[None, :])
     new_grids = rotate_result(eko, grids, flavor_labels, targetgrid, flavor_rotation)
     new_errors = rotate_result(
-        eko, grid_errors, flavor_labels, targetgrid, flavor_rotation
+        eko, grid_errors, flavor_labels, targetgrid, flavor_rotation, is_error=True
     )
     # unwrap the replica axis again
     pdfs: LabeledPdfResult = {}
@@ -130,6 +130,7 @@ def rotate_result(
     flavor_labels: Sequence[int],
     targetgrid: Optional[npt.ArrayLike] = None,
     flavor_rotation: Optional[npt.ArrayLike] = None,
+    is_error: bool = False,
 ) -> LabeledPdfResult:
     """Rotate and relabel PDFs.
 
@@ -145,6 +146,9 @@ def rotate_result(
         if given, interpolates to the targetgrid (instead of xgrid)
     flavor_rotation :
         if given, rotates in flavor space
+    is_error :
+        whether `grids` are errors, which are propagated linearly, i.e. with the
+        absolute value of the weights
 
     Returns
     -------
@@ -153,6 +157,8 @@ def rotate_result(
     """
     # rotate to evolution basis
     if flavor_rotation is not None:
+        if is_error:
+            flavor_rotation = np.abs(flavor_rotation)
         new_grids = {}
         for ep, pdf_grid in grids.items():
             new_grids[ep] = np.einsum(
@@ -169,6 +175,8 @@ def rotate_result(
         )
 
         x_rotation = b.get_interpolation(targetgrid)
+        if is_error:
+            x_rotation = np.abs(x_rotation)
         new_grids = {}
         for ep, pdf_grid in grids.items():
             new_grids[ep] = np.einsum(
@@ -230,7 +238,11 @@ def apply_grids(
             _EKO_CONTRACTION, elem.operator, input_grids, optimize="optimal"
         )
         if elem.error is not None:
+            # linear error propagation, see `eko.runner.operators`
             errors[ep] = np.einsum(
-                _EKO_CONTRACTION, elem.error, input_grids, optimize="optimal"
+                _EKO_CONTRACTION,
+                np.abs(elem.error),
+                np.abs(input_grids),
+                optimize="optimal",
             )
     return pdfs, errors
