@@ -100,7 +100,6 @@ def xgrid_reshape(
 
     # build new grid
     operands = [elem.operator]
-    operands_errs = [elem.error]
 
     if targetrot is not None and inputrot is None:
         contraction = TARGETGRID_ROTATION
@@ -111,14 +110,14 @@ def xgrid_reshape(
 
     if targetrot is not None:
         operands.insert(0, targetrot)
-        operands_errs.insert(0, targetrot)
     if inputrot is not None:
         operands.append(inputrot)
-        operands_errs.append(inputrot)
 
     new_operator = np.einsum(contraction, *operands, optimize="optimal")
     if elem.error is not None:
-        new_error = np.einsum(contraction, *operands_errs, optimize="optimal")
+        # errors are propagated linearly, i.e. with the absolute value of the weights
+        errs = [np.abs(elem.error if op is elem.operator else op) for op in operands]
+        new_error = np.einsum(contraction, *errs, optimize="optimal")
     else:
         new_error = None
 
@@ -171,19 +170,22 @@ def flavor_reshape(
         inv_inputpids = np.linalg.inv(inputpids)
 
     # build new grid
+    # errors are propagated linearly, i.e. with the absolute value of the weights
     ops = elem.operator
-    errs = elem.error
+    errs = np.abs(elem.error) if elem.error is not None else None
     if targetpids is not None and inputpids is None:
         ops = np.einsum(TARGETPIDS_ROTATION, targetpids, ops, optimize="optimal")
         errs = (
-            np.einsum(TARGETPIDS_ROTATION, targetpids, errs, optimize="optimal")
+            np.einsum(TARGETPIDS_ROTATION, np.abs(targetpids), errs, optimize="optimal")
             if errs is not None
             else None
         )
     elif inputpids is not None and targetpids is None:
         ops = np.einsum(INPUTPIDS_ROTATION, ops, inv_inputpids, optimize="optimal")
         errs = (
-            np.einsum(INPUTPIDS_ROTATION, errs, inv_inputpids, optimize="optimal")
+            np.einsum(
+                INPUTPIDS_ROTATION, errs, np.abs(inv_inputpids), optimize="optimal"
+            )
             if errs is not None
             else None
         )
@@ -194,9 +196,9 @@ def flavor_reshape(
         errs = (
             np.einsum(
                 SIMPIDS_ROTATION,
-                targetpids,
+                np.abs(targetpids),
                 errs,
-                inv_inputpids,
+                np.abs(inv_inputpids),
                 optimize="optimal",
             )
             if errs is not None

@@ -72,3 +72,27 @@ def test_ekos_product(tmp_path):
                         eko_res[mu2first].operator, eko_ini[mu2first].operator
                     )
                     utils.ekos_product(eko_ini, eko_fin)
+
+
+def test_ekos_product_errors():
+    """The error does not depend on the signs of the operators."""
+
+    class FakeEKO(dict):
+        """Provide the part of the interface needed for the product."""
+
+        def approx(self, ep, **_kwargs):
+            return ep if ep in self else None
+
+    def product_error(ops):
+        ini = FakeEKO({(100.0, 5): eko.io.Operator(*ops[0])})
+        fin = FakeEKO({(144.0, 5): eko.io.Operator(*ops[1])})
+        fin.operator_card = cards.example.operator()
+        fin.operator_card.init = (10.0, 5)
+        utils.ekos_product(ini, fin)
+        return ini[144.0, 5].error
+
+    # (first or second EKO, value or error, ...)
+    ops = np.random.default_rng(0).normal(size=(2, 2, 2, 3, 2, 3))
+    err = product_error(ops)
+    assert (err > 0).all()
+    np.testing.assert_allclose(err, product_error(np.abs(ops)))

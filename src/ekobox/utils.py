@@ -68,9 +68,10 @@ def ekos_product(
         op = np.einsum(CONTRACTION, ope1_value, op2.operator)
 
         if ope1_error is not None and op2.error is not None:
-            error = np.einsum(CONTRACTION, ope1_value, op2.error) + np.einsum(
-                CONTRACTION, ope1_error, op2.operator
-            )
+            # linear error propagation, see `eko.runner.operators`
+            error = np.einsum(
+                CONTRACTION, np.abs(ope1_value), np.abs(op2.error)
+            ) + np.einsum(CONTRACTION, np.abs(ope1_error), np.abs(op2.operator))
         else:
             error = None
 

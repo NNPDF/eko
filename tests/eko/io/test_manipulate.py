@@ -65,6 +65,41 @@ class TestManipulate:
         with pytest.raises(ValueError, match="Nor inputgrid nor targetgrid"):
             manipulate.xgrid_reshape(o1, xg, interpdeg)
 
+    @pytest.mark.parametrize(
+        "target,source", [(True, False), (False, True), (True, True)]
+    )
+    def test_errors(self, target, source):
+        """Errors are propagated with the absolute value of the weights."""
+        rng = np.random.default_rng(0)
+        xg = interpolation.XGrid(np.geomspace(1e-3, 1.0, 6))
+        new = interpolation.XGrid(np.geomspace(1e-3, 1.0, 8))
+        lpids = len(br.flavor_basis_pids)
+        shape = (lpids, len(xg), lpids, len(xg))
+        # also the sign of the initial error does not matter
+        elem = eko.io.Operator(rng.normal(size=shape), rng.normal(size=shape))
+        err = np.abs(elem.error)
+
+        # flavor
+        rot = br.rotate_flavor_to_evolution
+        left = np.abs(rot) if target else np.eye(lpids)
+        right = np.abs(np.linalg.inv(rot)) if source else np.eye(lpids)
+        res = manipulate.to_evol(elem, source=source, target=target)
+        ref = np.einsum("ca,ajbk,bd->cjdk", left, err, right)
+        np.testing.assert_allclose(res.error, ref)
+
+        # grid: quadratic interpolation has negative weights
+        eye = np.eye(len(xg))
+        left = manipulate.xgrid_compute_rotation(new, xg, 2) if target else eye
+        right = (
+            manipulate.xgrid_compute_rotation(new, xg, 2, swap=True) if source else eye
+        )
+        assert min(left.min(), right.min()) < 0
+        res = manipulate.xgrid_reshape(
+            elem, xg, 2, new if target else None, new if source else None
+        )
+        ref = np.einsum("ij,ajbk,kl->aibl", np.abs(left), err, np.abs(right))
+        np.testing.assert_allclose(res.error, ref)
+
     def test_flavor_reshape(self):
         # create object
         xg = interpolation.XGrid(np.geomspace(1e-5, 1.0, 21))
