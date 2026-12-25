@@ -24,6 +24,7 @@ from ..matchings import Atlas, Segment
 from ..member import OpMember
 from .. import hell
 from .quad_ker import quad_ker_ad as quad_ker
+from .quad_ker import basis_integrand, kernel_ad
 
 logger = logging.getLogger(__name__)
 
@@ -334,6 +335,16 @@ class Operator(sv.ScaleVariationModeMixin):
         column = []
         k, logx = log_grid
         start_time = time.perf_counter()
+        if os.environ.get("EKO_SHARED_KERNEL", "0") == "1":
+            column = self.run_op_integration_shared(k, logx)
+            logger.info(
+                "%s: computing operators - %u/%u took: %6f s (shared kernel)",
+                self.log_label,
+                k + 1,
+                self.grid_size,
+                (time.perf_counter() - start_time),
+            )
+            return column
         # iterate basis functions
         for j, bf in enumerate(self.int_disp):
             if k == j and j == self.grid_size - 1:
@@ -362,6 +373,90 @@ class Operator(sv.ScaleVariationModeMixin):
             (time.perf_counter() - start_time),
         )
         return column
+
+    def kernel_partial(self, label, logx):
+        """Partially initialized kernel element (no basis function) for the memoised integration."""
+        return functools.partial(
+            kernel_ad,
+            order=self.order,
+            mode0=label[0],
+            mode1=label[1],
+            ev_method=int(self.ev_method),
+            is_log=self.int_disp.log,
+            logx=logx,
+            as_list=self.as_list,
+            mu2_from=self.q2_from,
+            mu2_to=self.q2_to,
+            a_half=self.a_half_list,
+            alphaem_running=self.alphaem_running,
+            nf=self.nf,
+            Lsv=np.log(self.xif2),
+            ev_op_iterations=self.config["ev_op_iterations"],
+            ev_op_max_order=tuple(self.config["ev_op_max_order"]),
+            sv_mode=int(self.sv_mode),
+            is_threshold=self.is_threshold,
+            n3lo_ad_variation=self.config["n3lo_ad_variation"],
+            is_polarized=self.config["polarized"],
+            is_time_like=self.config["time_like"],
+            use_fhmruvv=self.config["use_fhmruvv"],
+            use_hell=self.use_hell,
+        )
+
+    def run_op_integration_shared(self, k, logx):
+        """Kernel-memoised variant of :meth:`run_op_integration` (opt-in: ``EKO_SHARED_KERNEL=1``).
+
+        Same integrals as the default path -- one :func:`scipy.integrate.quad` per (basis function, sector
+        element), same interval, tolerances and limit, same integrand values -- but the kernel element at a
+        quadrature point ``u`` is cached for the current output point and sector element: the basis-function
+        factor is computed per call (it is cheap), the kernel only on a cache miss. As in the default integrand
+        the kernel is not evaluated where the basis-function factor vanishes.
+
+        Returns
+        -------
+        list
+            computed operators at the given grid point, as :meth:`run_op_integration`
+        """
+        lo, hi = 0.5, 1.0 - self._mellin_cut
+        is_log = self.int_disp.log
+        column = [{} for _ in self.int_disp]
+        calls = misses = 0
+        for label in self.labels:
+            kern = self.kernel_partial(label, logx)
+            mode0 = label[0]
+            cache = {}
+
+            def f(u, areas, cache=cache, kern=kern, mode0=mode0):
+                integrand = basis_integrand(u, is_log, logx, mode0, areas)
+                if integrand == 0.0:
+                    return 0.0
+                ker = cache.get(u)
+                if ker is None:
+                    ker = kern(u)
+                    cache[u] = ker
+                return (ker * integrand).real
+
+            for jj, bf in enumerate(self.int_disp):
+                if k == jj and jj == self.grid_size - 1:
+                    continue
+                res = integrate.quad(
+                    f, lo, hi, args=(bf.areas_representation,), epsabs=1e-12, epsrel=1e-5, limit=100, full_output=1
+                )
+                column[jj][label] = res[:2]
+                calls += int(res[2]["neval"])
+            misses += len(cache)
+        if k == self.grid_size - 1:
+            column = column[:-1]
+        logger.info("%s: x=%e memo: %d integrand calls, %d kernel evaluations (%.1fx)", self.log_label,
+                    np.exp(logx), calls, misses, calls / max(misses, 1))
+        return column
+
+    def warmup_shared(self):
+        """Compile the memoisation kernels in the parent process before the worker pool forks."""
+        logx = float(np.log(self.int_disp.xgrid.raw[0]))
+        bf = next(iter(self.int_disp))
+        for label in self.labels:
+            self.kernel_partial(label, logx)(0.75)
+            basis_integrand(0.75, self.int_disp.log, logx, label[0], bf.areas_representation)
 
     def compute(self):
         """Compute the actual operators (i.e. run the integrations)."""
@@ -439,6 +534,8 @@ class Operator(sv.ScaleVariationModeMixin):
         if self.use_hell:
             hell.init_nf(self.nf)
 
+        if os.environ.get("EKO_SHARED_KERNEL", "0") == "1":
+            self.warmup_shared()
         # run integration in parallel for each grid point
         # or avoid opening a single pool
         args = (self.run_op_integration, enumerate(np.log(self.int_disp.xgrid.raw)))

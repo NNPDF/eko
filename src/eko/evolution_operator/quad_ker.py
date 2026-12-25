@@ -760,6 +760,48 @@ def quad_ker_ome(
     integrand = ker_base.integrand(areas)
     if integrand == 0.0:
         return 0.0
+    ker = ome_ker(
+        ker_base,
+        order,
+        mode0,
+        mode1,
+        a_s,
+        nf,
+        L,
+        sv_mode,
+        Lsv,
+        backward_method,
+        is_msbar,
+        is_polarized,
+        is_time_like,
+        use_hell,
+    )
+    # recombine everything
+    return np.real(ker * integrand)
+
+
+@nb.njit(cache=True)
+def ome_ker(
+    ker_base,
+    order,
+    mode0,
+    mode1,
+    a_s,
+    nf,
+    L,
+    sv_mode,
+    Lsv,
+    backward_method,
+    is_msbar,
+    is_polarized,
+    is_time_like,
+    use_hell,
+):
+    """Matching kernel element (complex) at the Mellin point of ``ker_base``.
+
+    Split out of :func:`quad_ker_ome` (same code) so that the kernel-memoised integration
+    (:func:`kernel_ome`) can evaluate it without a basis function.
+    """
     # compute the ome
     if ker_base.is_singlet or ker_base.is_QEDsinglet:
         indices = {21: 0, 100: 1, 90: 2}
@@ -844,7 +886,56 @@ def quad_ker_ome(
             ker[2, 1] += dp_vec[5]  # Delta K_hq:  h+ <- Sigma
 
     # select the needed matrix element
-    ker = ker[indices[mode0], indices[mode1]]
+    return ker[indices[mode0], indices[mode1]]
 
-    # recombine everything
-    return np.real(ker * integrand)
+
+# ---------------------------------------------------------------------------
+# Kernel memoisation (opt-in, EKO_SHARED_KERNEL=1): scalar pieces of quad_ker_ad / quad_ker_ome, so that the
+# basis-function factor is computed per call while the (expensive) kernel is cached per quadrature point u.
+# ---------------------------------------------------------------------------
+
+
+@nb.njit(cache=True)
+def basis_integrand(u, is_log, logx, mode0, areas):
+    """Mellin-inversion factor of one basis function, as in :func:`quad_ker_ad` / :func:`quad_ker_ome`."""
+    ker_base = QuadKerBase(u, is_log, logx, mode0)
+    return complex(ker_base.integrand(areas))
+
+
+@nb.njit(cache=True)
+def kernel_ad(
+    u, order, mode0, mode1, ev_method, is_log, logx, as_list, mu2_from, mu2_to, a_half, alphaem_running, nf, Lsv,
+    ev_op_iterations, ev_op_max_order, sv_mode, is_threshold, n3lo_ad_variation, is_polarized, is_time_like,
+    use_fhmruvv, use_hell=False,
+):
+    """Evolution kernel element at u (complex), exactly as computed inside :func:`quad_ker_ad`."""
+    ker_base = QuadKerBase(u, is_log, logx, mode0)
+    if order[1] == 0:
+        return complex(
+            quad_ker_qcd(
+                ker_base, order, mode0, mode1, ev_method, as_list[-1], as_list[0], nf, Lsv, ev_op_iterations,
+                ev_op_max_order, sv_mode, is_threshold, is_polarized, is_time_like, n3lo_ad_variation, use_fhmruvv,
+                use_hell,
+            )
+        )
+    return complex(
+        quad_ker_qed(
+            ker_base, order, mode0, mode1, ev_method, as_list, mu2_from, mu2_to, a_half, alphaem_running, nf, Lsv,
+            ev_op_iterations, ev_op_max_order, sv_mode, is_threshold, n3lo_ad_variation, use_fhmruvv, use_hell,
+        )
+    )
+
+
+@nb.njit(cache=True)
+def kernel_ome(
+    u, order, mode0, mode1, is_log, logx, a_s, nf, L, sv_mode, Lsv, backward_method, is_msbar, is_polarized,
+    is_time_like, use_hell=False,
+):
+    """Matching kernel element at u (complex), exactly as computed inside :func:`quad_ker_ome`."""
+    ker_base = QuadKerBase(u, is_log, logx, mode0)
+    return complex(
+        ome_ker(
+            ker_base, order, mode0, mode1, a_s, nf, L, sv_mode, Lsv, backward_method, is_msbar, is_polarized,
+            is_time_like, use_hell,
+        )
+    )

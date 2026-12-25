@@ -16,6 +16,7 @@ from ..matchings import Segment
 from . import Managers, Operator
 from .quad_ker import MatchingMethods
 from .quad_ker import quad_ker_ome as quad_ker
+from .quad_ker import kernel_ome
 
 logger = logging.getLogger(__name__)
 
@@ -173,6 +174,27 @@ class OperatorMatrixElement(Operator):
             # NOTE (HELL): resummed matching functions switch, driven by
             # the theory card via the inherited use_hell property (see
             # eko.hell and the hook in quad_ker_ome).
+            use_hell=self.use_hell,
+        )
+
+    def kernel_partial(self, label, logx):
+        """Partially initialized matching kernel element (no basis function) for the memoised integration."""
+        return functools.partial(
+            kernel_ome,
+            order=self.order,
+            mode0=label[0],
+            mode1=label[1],
+            is_log=self.int_disp.log,
+            logx=logx,
+            a_s=self.a_s,
+            nf=self.nf,
+            L=self.L,
+            sv_mode=int(self.sv_mode),
+            Lsv=np.log(self.xif2),
+            backward_method=int(self.backward_method),
+            is_msbar=self.is_msbar,
+            is_polarized=self.config["polarized"],
+            is_time_like=self.config["time_like"],
             use_hell=self.use_hell,
         )
 
