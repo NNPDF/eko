@@ -31,6 +31,7 @@
 #include <cmath>
 #include <complex>
 #include <fstream>
+#include <iostream>
 #include <limits>
 #include <map>
 #include <memory>
@@ -91,21 +92,36 @@ namespace {
     return os.str();
   }
 
+  // Returns false if the table is not usable. The checks have to be at least
+  // as strict as the ones of HELLN, which is bypassed by the fast evaluation.
   bool read_table(int nf, int i, FastTables& t) {
-    std::ifstream in(table_name(nf, t.alphas[i]).c_str());
+    const std::string name = table_name(nf, t.alphas[i]);
+    std::ifstream in(name.c_str());
     std::string version;
     int ncoeff;
-    if (!(in >> version >> ncoeff)) return false;
+    if (!(in >> version >> ncoeff) || ncoeff < 0) {
+      std::cerr << "hell_shim: cannot read table " << name << std::endl;
+      return false;
+    }
+    if (version != VERSIONN) {
+      std::cerr << "hell_shim: table " << name << " has version " << version
+                << ", but HELLN needs " << VERSIONN << std::endl;
+      return false;
+    }
     std::vector<std::array<double, 3>> c(ncoeff + 1);
     for (auto& row : c)
-      if (!(in >> row[0] >> row[1] >> row[2])) return false;
+      if (!(in >> row[0] >> row[1] >> row[2])) {
+        std::cerr << "hell_shim: table " << name << " is incomplete" << std::endl;
+        return false;
+      }
     t.coeffs[i] = c;
     return true;
   }
 
-  // all tables are read here, i.e. before eko forks its workers
+  // Read all tables, i.e. before eko forks its workers.  They are checked for
+  // any damping, since HELLN aborts the process (possibly a worker, on which
+  // eko waits forever) when it comes across a bad one.
   bool init_fast(int nf, HELLN::HELLNnf& h) {
-    if (HELLN::_damping != 2 || HELLN::_dampingsqrt != 4) return false;
     FastTables t;
     h.GetAvailableAlphas(t.alphas);
     const size_t n = t.alphas.size();
@@ -247,9 +263,15 @@ int hell_shim_init_nf(int nf) {
   }
   if (!g_cur) return 1;
   g_nf = nf;
-  if (g_fast.count(nf) == 0) init_fast(nf, *g_cur);
-  auto fast = g_fast.find(nf);
-  g_tab = fast == g_fast.end() ? nullptr : &fast->second;
+  g_tab = nullptr;
+  if (g_fast.count(nf) == 0 && !init_fast(nf, *g_cur)) {
+    // do not use HELLN either: hell_shim_dp returns NaN
+    g_cache.erase(nf);
+    g_cur = nullptr;
+    return 1;
+  }
+  // the fast evaluation is written for the default damping
+  if (HELLN::_damping == 2 && HELLN::_dampingsqrt == 4) g_tab = &g_fast[nf];
   return 0;
 }
 

@@ -16,6 +16,15 @@ double hell_shim_get(int, int);
 }
 
 int main(int argc, char** argv) {
+  if (argc == 3 && std::string(argv[2]) == "--reject") {
+    // the nf = 4 tables in this directory have to be refused, the others not
+    for (int sqrt = 3; sqrt <= 4; sqrt++) {
+      if (hell_shim_load(argv[1], 2, sqrt)) return 2;
+      if (hell_shim_init_nf(5) != 0 || hell_shim_init_nf(4) == 0) return 1;
+      if (hell_shim_dp(2, 0.2, 0.9, 0.5) == 0 || !std::isnan(hell_shim_get(0, 0))) return 1;
+    }
+    return 0;
+  }
   if (argc != 2) return 2;
   const std::string data = argv[1];
   const int dampings[2][2] = {{2, 4}, {2, 3}};
