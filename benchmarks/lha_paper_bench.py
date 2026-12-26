@@ -234,6 +234,27 @@ class BenchmarkFFNS(BaseBenchmark):
 
 
 class FFNS_polarized(FFNS):
+    @staticmethod
+    def skip_pdfs(theory):
+        """Adjust skip_pdf by the used theory.
+
+        The tables of :cite:`Dittmar:2005ed` are not consistent with the input
+        given in the text (and used in banana), Eq. (4.57), which has
+        :math:`\\bar u = \\bar d`: they start from
+        :math:`\\bar u/\\bar d = 0.9/1.1`, with the same sum. This only affects T3.
+
+        Parameters
+        ----------
+        theory : dict
+            theory update
+
+        Returns
+        -------
+        list
+            allowed PDFs in polarized FFNS LHA
+        """
+        return [*FFNS.skip_pdfs(theory), "T3"]
+
     def run_lha(self, theory_updates):
         """Enforce operator grid and PDF.
 
