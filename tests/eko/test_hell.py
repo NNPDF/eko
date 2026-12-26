@@ -13,6 +13,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+import yaml
 from scipy.linalg import expm
 
 import ekore.anomalous_dimensions.unpolarized.space_like as ad
@@ -27,9 +28,10 @@ from eko.evolution_operator.quad_ker import (
     ome_matrix,
 )
 from eko.io.runcards import TheoryCard
-from eko.io.types import InversionMethod
+from eko.io.types import InversionMethod, ScaleVariationsMethod
 from eko.kernels import EvoMethods
 from eko.kernels import singlet as s
+from eko.kernels import singlet_qed as s_qed
 from eko.matchings import Segment
 from eko.runner.managed import solve
 from eko.runner.parts import _evolve_configs, _managers
@@ -193,7 +195,7 @@ def test_switch(resummed_cards, monkeypatch):
         )
         return op.hell_switch
 
-    assert switch() is True
+    assert switch() == np.inf
     monkeypatch.setattr(hell, "_ACTIVE", False)
     with pytest.raises(RuntimeError, match="configure"):
         switch()
@@ -236,6 +238,149 @@ def test_couplings(resummed_cards, monkeypatch):
     cfg["backward_inversion"] = None
     ome_op = OperatorMatrixElement(cfg, managers, 4, 20.0, False, 0.0, False)
     np.testing.assert_allclose(ome_op.hell_couplings, [ome_op.a_s])
+
+
+def test_iterate_limit(fake_dp):
+    """The correction is dropped only in the steps above the limit."""
+    gamma = ad.gamma_singlet((3, 0), N, NF, (0,) * 7, True)
+    a_steps = np.geomspace(0.03, 0.02, 5)
+
+    def solve_(a0, a1, steps, limit):
+        return s.dispatcher(
+            (3, 0),
+            EvoMethods.ITERATE_EXACT,
+            gamma,
+            a1,
+            a0,
+            NF,
+            steps,
+            (10, 0),
+            N,
+            limit,
+        )
+
+    whole = solve_(0.03, 0.02, 4, a_steps[2])
+    # two segments: fixed order and resummed
+    low = solve_(0.03, a_steps[2], 2, None)
+    high = solve_(a_steps[2], 0.02, 2, np.inf)
+    np.testing.assert_allclose(whole, high @ low, rtol=1e-12)
+    # the limits
+    np.testing.assert_array_equal(
+        solve_(0.03, 0.02, 4, 0.03), solve_(0.03, 0.02, 4, np.inf)
+    )
+    np.testing.assert_array_equal(
+        solve_(0.03, 0.02, 4, 0.02), solve_(0.03, 0.02, 4, None)
+    )
+
+
+def test_iterate_limit_qed(fake_dp):
+    gamma = np.zeros((3, 2, 4, 4), dtype=complex)
+    gamma[1, 0] = np.diag([1.0, 0.5, 0.7, 0.3])
+    gamma[0, 1] = np.full((4, 4), 0.1)
+    a_s = np.geomspace(0.03, 0.02, 5)
+    a_half = np.stack([(a_s[1:] + a_s[:-1]) / 2, np.full(4, 6e-4)], axis=1)
+
+    def solve_(sl, limit):
+        return s_qed.dispatcher(
+            (2, 1),
+            EvoMethods.ITERATE_EXACT,
+            gamma,
+            a_s[sl.start : sl.stop + 1],
+            a_half[sl],
+            NF,
+            sl.stop - sl.start,
+            (10, 0),
+            N,
+            limit,
+        )
+
+    whole = solve_(slice(0, 4), a_s[2])
+    split = solve_(slice(2, 4), np.inf) @ solve_(slice(0, 2), None)
+    np.testing.assert_allclose(whole, split, rtol=1e-12)
+    assert np.abs(whole - solve_(slice(0, 4), np.inf)).max() > 1e-6
+
+
+def test_check_fallback():
+    assert hell.check_fallback(None) == {}
+    assert hell.check_fallback([(2.0, 4), (5.0, 5)]) == {4: 4.0, 5: 25.0}
+    with pytest.raises(ValueError, match="twice"):
+        hell.check_fallback([(2.0, 4), (5.0, 4)])
+    for bad in (0.0, -1.0, np.nan, np.inf):
+        with pytest.raises(ValueError, match="invalid scale"):
+            hell.check_fallback([(bad, 4)])
+
+
+@pytest.fixture
+def tables(monkeypatch):
+    limits = (0.05, 0.35)
+    monkeypatch.setattr(
+        hell, "_DSO", SimpleNamespace(hell_shim_alphas_limit=lambda i: limits[i])
+    )
+
+
+def test_couplings_fallback(tables):
+    def check(alphas, fallback):
+        return hell.check_couplings(
+            4, np.array(alphas) / (4 * np.pi), fallback / (4 * np.pi)
+        )
+
+    assert check([0.2, 0.34], 0.3) == 0
+    assert check([0.2, 0.34, 0.36, 0.5], 0.3) == 2
+    # above the tables, but also above the scale
+    with pytest.raises(ValueError, match="only for alpha_s >= 0.4"):
+        check([0.2, 0.36], 0.4)
+    # never below the tables
+    with pytest.raises(ValueError, match="cover only"):
+        check([0.04, 0.2], 0.3)
+    for fallback in (0.3, np.nan):
+        with pytest.raises(ValueError, match="cover only"):
+            check([0.2, np.nan], fallback)
+
+
+@pytest.mark.parametrize("method", [None, "exponentiated", "expanded"])
+@pytest.mark.parametrize("xif", [0.7, 1.0, 1.4])
+def test_fallback_scale(xif, method, resummed_cards, tables):
+    """Couplings are accepted only for scales below the given one."""
+    mu2 = 4.0
+    resummed_cards.theory_card.xif = xif
+    resummed_cards.theory_card.smallx_fixed_order_below = [(np.sqrt(mu2), 4)]
+    if method is not None:
+        method = ScaleVariationsMethod[method.upper()]
+    resummed_cards.operator_card.configs.scvar_method = method
+    cfg, managers = _evolve_configs(resummed_cards), _managers(resummed_cards)
+    above = Operator(cfg, managers, Segment(1.001 * mu2, 50.0, 4))
+    assert max(above.a_s) < above.hell_fallback
+    below = Operator(cfg, managers, Segment(mu2, 0.5 * mu2, 4))
+    # otherwise less is allowed than possible
+    if method is ScaleVariationsMethod.EXPONENTIATED or xif == 1.0:
+        assert min(below.a_s) >= below.hell_fallback * (1 - 1e-12)
+    assert below.hell_switch == hell.a_s_max()
+    # other flavors and matching
+    assert Operator(cfg, managers, Segment(10.0, 50.0, 5)).hell_switch == np.inf
+    cfg["backward_inversion"] = None
+    ome_op = OperatorMatrixElement(cfg, managers, 4, 20.0, False, 0.0, False)
+    assert ome_op.hell_switch == np.inf
+
+
+def test_solve_checks_fallback(resummed_cards, tmp_path):
+    resummed_cards.theory_card.smallx_fixed_order_below = [(-1.0, 4)]
+    path = tmp_path / "eko.tar"
+    with pytest.raises(ValueError, match="invalid scale"):
+        solve(resummed_cards.theory_card, resummed_cards.operator_card, path)
+    assert not path.exists()
+
+
+def test_card_fallback(theory_card):
+    """The points survive the serialization, and are optional in old files."""
+    theory_card.smallx_fixed_order_below = [(1.65, 4), (4.92, 5)]
+    raw = yaml.safe_load(yaml.safe_dump(theory_card.raw))
+    new = TheoryCard.from_dict(raw)
+    assert hell.check_fallback(new.smallx_fixed_order_below) == {
+        4: 1.65**2,
+        5: 4.92**2,
+    }
+    del raw["smallx_fixed_order_below"]
+    assert TheoryCard.from_dict(raw).smallx_fixed_order_below is None
 
 
 def test_worker(monkeypatch):
@@ -291,7 +436,7 @@ from eko.kernels import singlet
 use_hell = None
 if len(sys.argv) > 1:
     hell.configure(shim=sys.argv[1], data=sys.argv[2])
-    use_hell = True
+    use_hell = np.inf
 gamma = np.array([[[1.0, 0.2], [0.3, 2.0]]] * 2, dtype=complex)
 res = singlet.eko_iterate(gamma, 0.02, 0.03, [8.0, 50.0], (2, 0), 3, 2 + 1j, 4, use_hell)
 print(repr(complex(res.sum())))

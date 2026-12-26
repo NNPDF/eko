@@ -333,9 +333,9 @@ def eko_iterate(
     nf : int
         number of active flavors (table selection is done at
         initialisation, the value here is informational)
-    use_hell : bool or None
-        add the |NLL| small-x resummed correction from |HELL| (see
-        :mod:`eko.hell`)
+    use_hell : float or None
+        highest :math:`a_s` at which to add the |NLL| small-x resummed
+        correction from |HELL| (see :mod:`eko.hell`)
 
     Returns
     -------
@@ -361,7 +361,7 @@ def eko_iterate(
             g_gg += gamma_singlet[i][1, 1] * power
             beta_summed += beta_vec[i] * a_half ** (i + 1)
         if use_hell is not None:
-            if use_hell:
+            if a_half <= use_hell:
                 # HELL provides the resummed-minus-expanded remainder
                 # Delta_n P(N, a_s) matched to fo = order[0]-1 (1 = NLO,
                 # 2 = NNLO, 3 = N3LO), as a function of the PHYSICAL alpha_s

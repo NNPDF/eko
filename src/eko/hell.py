@@ -35,8 +35,8 @@ Implementation notes (see also extras/hell/README.md):
   written), and it needs no compiled python extension.
 * numba resolves the module-level :data:`dp` when it compiles the calling
   kernels, and stores the outcome in its on-disk cache. Therefore the
-  kernels are called with ``use_hell=None`` without resummation and with
-  ``use_hell=True`` otherwise: these are different types for numba, i.e.
+  kernels are called with ``use_hell=None`` without resummation and with a
+  number otherwise (the highest :math:`a_s` at which it is applied): these are different types for numba, i.e.
   separate entries in the cache, and for the former the branch with the
   resummation (and any reference to the library) is removed at compile time
   (which works only for conditions of the form ``use_hell is not None``).
@@ -225,7 +225,13 @@ def init_nf(nf):
         )
 
 
-def check_couplings(nf, a_s):
+def a_s_max():
+    """Return the highest :math:`a_s` in the tables loaded by :func:`init_nf`."""
+    # stay inside also after the conversion to alpha_s in the kernels
+    return _DSO.hell_shim_alphas_limit(1) / (4.0 * np.pi) * (1.0 - 1e-12)
+
+
+def check_couplings(nf, a_s, a_s_fallback=None):
     """Check that all couplings are inside the tables loaded by :func:`init_nf`.
 
     HELLN terminates the process otherwise.
@@ -236,14 +242,58 @@ def check_couplings(nf, a_s):
         number of flavours, for the error message
     a_s : numpy.ndarray
         values of :math:`a_s = \\alpha_s / 4\\pi`
+    a_s_fallback : float or None
+        value starting from which couplings above the tables are accepted,
+        since fixed order is used there; None = never
+
+    Returns
+    -------
+    int
+        number of couplings for which fixed order has to be used
     """
     low, high = (_DSO.hell_shim_alphas_limit(i) for i in (0, 1))
-    alphas = 4.0 * np.pi * np.asarray(a_s)
-    if alphas.min() < low or alphas.max() > high:
+    a_s = np.asarray(a_s)
+    alphas = 4.0 * np.pi * a_s
+    if a_s_fallback is None:
+        above = np.full(a_s.shape, False)
+    else:
+        above = (a_s > a_s_max()) & (a_s >= a_s_fallback)
+    # written such that NaN is refused
+    if not np.all((alphas >= low) & (above | (alphas <= high)) & np.isfinite(alphas)):
         raise ValueError(
             f"hell: alpha_s in [{alphas.min():.4f}, {alphas.max():.4f}] is needed, but "
             f"the tables for nf={nf} cover only [{low:.4f}, {high:.4f}]"
+            + (
+                ""
+                if a_s_fallback is None
+                else " and fixed order is allowed only for alpha_s >= "
+                f"{4.0 * np.pi * a_s_fallback:.4f}"
+            )
         )
+    return int(np.sum(above))
+
+
+def check_fallback(points):
+    """Check the points below which fixed order is allowed.
+
+    Parameters
+    ----------
+    points : list(tuple(float, int)) or None
+        scale and number of flavours, as in the theory card
+
+    Returns
+    -------
+    dict
+        squared scale for each number of flavours
+    """
+    scales = {}
+    for mu, nf in points or []:
+        if not (np.isfinite(mu) and mu > 0.0):
+            raise ValueError(f"smallx_fixed_order_below: invalid scale {mu}")
+        if nf in scales:
+            raise ValueError(f"smallx_fixed_order_below: nf={nf} is given twice")
+        scales[nf] = mu**2
+    return scales
 
 
 def check_settings(smallx_res, order, polarized, time_like):

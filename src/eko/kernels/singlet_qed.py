@@ -67,7 +67,7 @@ def eko_iterate(
                 betatot += betaQCD[i, j] * as_half ** (i + 1) * aem**j
                 gamma += gamma_singlet[i, j] * as_half**i * aem**j
         if use_hell is not None:
-            if use_hell and dim == 4:
+            if dim == 4 and as_half <= use_hell:
                 # NOTE (HELL): add the NLL small-x resummed QCD correction,
                 # exactly as in the pure-QCD eko_iterate (see
                 # eko.kernels.singlet), embedded into the unified

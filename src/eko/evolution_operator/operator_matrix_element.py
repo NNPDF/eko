@@ -210,6 +210,11 @@ class OperatorMatrixElement(Operator):
         return np.array([self.a_s])
 
     @property
+    def hell_fallback(self):
+        """Never replace the resummed matching by the fixed-order one."""
+        return None
+
+    @property
     def a_s(self):
         """Return the computed values for :math:`a_s`.
 

@@ -63,6 +63,7 @@ def _evolve_configs(eko: EKO) -> dict:
         # NOTE (HELL): physics switch for small-x resummation; the bridge
         # itself (shim/data paths) is configured via eko.hell.configure.
         smallx_res=tcard.smallx_res,
+        smallx_fixed_order_below=tcard.smallx_fixed_order_below,
         # Here order is shifted by one, no QED matching is available so far.
         matching_order=tcard.matching_order,
     )

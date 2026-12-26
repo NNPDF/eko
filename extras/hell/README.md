@@ -98,6 +98,21 @@ Supported configurations (anything else raises):
   see the
   limitations below.
 
+`alpha_s` outside the tables is an error. HELLN 3.0 covers about [0.05, 0.79]
+for `nf = 3`, [0.05, 0.36] for `nf = 4` and [0.006, 0.29] for `nf = 5`. If the
+low scales are not relevant, e.g. because they are cut or discarded by FONLL,
+fixed order can be allowed there explicitly, with one point `(mu, nf)` for each
+`nf`:
+
+```python
+th.smallx_fixed_order_below = [(1.65, 4), (4.92, 5)]
+```
+
+The correction is then dropped in the evolution steps with `alpha_s` above the
+tables (only in those, and a warning is logged). Leaving the tables above the
+given scales, for another `nf`, or in the matching remains an error, as does
+`alpha_s` below the tables. The points are stored with the theory card.
+
 Discretisation: the resummed correction is added at every step of the
 `ev_op_iterations` segments of the iterated solution (the fixed-order
 singlet path ordering itself needs a few hundred segments to converge
@@ -155,7 +170,7 @@ tables, which `Operator.integrate` loads before creating the pool; with
   reports whether the bridge is wired.
 - numba stores the binding of `dp` in the compiled kernels and in its
   on-disk cache.  To keep them apart the kernels get `use_hell=None`
-  without resummation and `use_hell=True` with it: different types, hence
+  without resummation and a number (the highest `a_s` at which to resum) with it: different types, hence
   separate entries in the cache, and in the first case numba removes the
   branch with the resummation.  So fixed-order and resummed computations
   can share processes and caches, in any order.  Conditions on the switch

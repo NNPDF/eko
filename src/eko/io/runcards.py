@@ -85,6 +85,12 @@ class TheoryCard(DictLike):
     N3LO).  Requires ``eko.hell.configure(...)`` to be called
     before running (the runcard carries the *physics* switch, the
     library location is process configuration)."""
+    smallx_fixed_order_below: Optional[List[EPoint]] = None
+    """Points ``(mu, nf)`` below which the resummed evolution is allowed to
+    fall back to fixed order, if :math:`\\alpha_s` is above the |HELL| tables.
+
+    At most one point for each ``nf``. Above the given scale, or for any other
+    ``nf``, leaving the tables is an error, which is the default everywhere."""
 
     def __post_init__(self):
         """Enforce defaults."""
@@ -274,6 +280,7 @@ class Legacy:
         # NOTE (HELL): forward the small-x resummation switch, otherwise a
         # legacy card asking for it would silently be evolved at fixed order
         new["smallx_res"] = old.get("smallx_res", 0) or 0
+        new["smallx_fixed_order_below"] = old.get("smallx_fixed_order_below")
         return TheoryCard.from_dict(new)
 
     @property

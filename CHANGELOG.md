@@ -17,6 +17,7 @@ Items without prefix refer to a global change.
 
 ### Added
 - py: QED beta function coefficient `beta_qed((2, 2))` at $\mathcal{O}(a_{em}^2 a_s^2)$ ([#510](https://github.com/NNPDF/eko/issues/510))
+- py: Optional fixed-order fallback below given scales, where $\alpha_s$ is above the HELL tables (`smallx_fixed_order_below` in the theory card)
 
 ### Changed
 - py: Share the evaluations of kernels and interpolation functions among all Mellin inversion integrals of an output point. The integrals are unchanged; set `EKO_SHARED_KERNEL=0` to use `scipy.integrate.quad` for each of them

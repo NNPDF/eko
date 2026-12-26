@@ -28,6 +28,7 @@ def solve(theory: TheoryCard, operator: OperatorCard, path: Path):
         operator.configs.polarized,
         operator.configs.time_like,
     ):
+        hell.check_fallback(theory.smallx_fixed_order_below)
         hell.warn_n3lo_scheme(theory.order, theory.matching_order)
 
     with EKO.create(path) as builder:

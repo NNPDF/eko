@@ -131,8 +131,26 @@ class Operator(sv.ScaleVariationModeMixin):
 
     @property
     def hell_switch(self):
-        """Resummation switch for the kernels: True or None, see :mod:`eko.hell`."""
-        return True if self.use_hell else None
+        """Resummation switch for the kernels, see :mod:`eko.hell`.
+
+        Either None or the highest :math:`a_s` at which to resum.
+        """
+        if not self.use_hell:
+            return None
+        return np.inf if self.hell_fallback is None else hell.a_s_max()
+
+    @property
+    def hell_fallback(self):
+        r"""Lowest :math:`a_s` at which fixed order can replace |HELL|, if any."""
+        points = self.config.get("smallx_fixed_order_below")
+        mu2 = hell.check_fallback(points).get(self.nf)
+        if mu2 is None:
+            return None
+        # scale of the couplings in the kernels; if they are not simply
+        # shifted, take the choice that allows less
+        shifted = self.sv_mode == sv.Modes.exponentiated and self.order[1] == 0
+        ratio = self.xif2 if shifted else min(1.0, self.xif2)
+        return self.managers.couplings.a_s(mu2 * ratio, nf_to=self.nf)
 
     @property
     def hell_couplings(self):
@@ -564,7 +582,19 @@ class Operator(sv.ScaleVariationModeMixin):
         use_hell = self.use_hell
         if use_hell:
             hell.init_nf(self.nf)
-            hell.check_couplings(self.nf, self.hell_couplings)
+            couplings = self.hell_couplings
+            above = hell.check_couplings(self.nf, couplings, self.hell_fallback)
+            if above:
+                logger.warning(
+                    "%s: alpha_s is above the HELL tables: fixed order is used in "
+                    "%d of %d steps, mu^2 = %g -> %g GeV^2, nf = %d",
+                    self.log_label,
+                    above,
+                    len(couplings),
+                    self.q2_from,
+                    self.q2_to,
+                    self.nf,
+                )
 
         # compile (or load) the kernels only once, before the pool forks; the
         # second last point is cheap and has all sectors
