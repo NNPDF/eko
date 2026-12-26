@@ -67,6 +67,17 @@ LEGACY_THEORY = dict(
 )
 
 
+def test_legacy_qedref():
+    def em_running(card):
+        return rc.Legacy(card, {}).new_theory.couplings.em_running
+
+    assert em_running(LEGACY_THEORY)
+    assert not em_running({**LEGACY_THEORY, "Qedref": 1.777})
+    # deprecated: either missing or empty
+    assert not em_running({**LEGACY_THEORY, "Qedref": None})
+    assert not em_running({k: v for k, v in LEGACY_THEORY.items() if k != "Qedref"})
+
+
 def test_legacy_smallx_res():
     # the switch defaults to off ...
     assert rc.Legacy(LEGACY_THEORY, {}).new_theory.smallx_res == 0

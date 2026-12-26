@@ -84,7 +84,12 @@ class TheoryCard(DictLike):
     bridge (:mod:`eko.hell`), matched to the QCD ``order`` (NLO, NNLO or
     N3LO).  Requires ``eko.hell.configure(...)`` to be called
     before running (the runcard carries the *physics* switch, the
-    library location is process configuration)."""
+    library location is process configuration).
+
+    The evolution method has to be ``iterate-exact`` or ``iterate-expanded``.
+    The matching is only available at the heavy quark masses, i.e. all
+    ``matching_ratios`` have to be 1, and backward matching requires the
+    ``exact`` inversion method."""
     smallx_fixed_order_below: Optional[List[EPoint]] = None
     """Points ``(mu, nf)`` below which the resummed evolution is allowed to
     fall back to fixed order, if :math:`\\alpha_s` is above the |HELL| tables.
@@ -248,7 +253,8 @@ class Legacy:
 
         new["order"] = [old["PTO"] + 1, old["QED"]]
         alphaem = self.fallback(old.get("alphaqed"), old.get("alphaem"), default=0.0)
-        if "Qedref" in old:
+        # NNPDF cards contain deprecated keys as None
+        if old.get("Qedref") is not None:
             em_running = bool(np.isclose(old["Qedref"], old["Qref"]))
         else:
             em_running = False
