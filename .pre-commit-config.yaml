@@ -23,11 +23,11 @@ repos:
     rev: v0.15.15
     hooks:
       # Run the linter.
-      - id: ruff
-        args: [ --fix ]
+      - id: ruff-check
+        args: [ --fix, --show-fixes ]
       # Sort imports
-      - id: ruff
-        args: [ --select, I, --fix ]
+      - id: ruff-check
+        args: [ --select, I, --fix, --show-fixes ]
       # Run the formatter.
       - id: ruff-format
   - repo: https://github.com/pre-commit/mirrors-mypy

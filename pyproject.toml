@@ -161,18 +161,22 @@ build-pyapi = "maturin develop --release --manifest-path crates/ekore_py/Cargo.t
 ptest = { "shell" = "cd crates/ekore_py && pytest" }
 
 [tool.pytest.ini_options]
+minversion = "7"
 testpaths = ['tests/', 'benchmarks/']
 python_files = ['test_*.py', 'benchmark_*.py', 'regression.py']
 python_classes = ['Test*', 'Benchmark*']
 python_functions = ['test_*', 'benchmark_*']
 addopts = [
+  '-ra',
   '--cov=eko',
   '--cov=ekobox',
   '--cov=ekore',
   '--cov-report=html',
   '--cov-report=xml',
+  '--strict-config',
   '--strict-markers',
 ]
+log_level = "INFO"
 env = ["D:NUMBA_DISABLE_JIT=1"]
 markers = [
   "isolated: marks benchmarks as isolated",
@@ -208,6 +212,8 @@ max-args = 10
 convention = "numpy"
 
 [tool.ruff]
+# keep in sync with the minimum Python version in tool.poetry.dependencies
+target-version = "py311"
 # Exclude a variety of commonly ignored directories.
 exclude = [
   ".bzr",

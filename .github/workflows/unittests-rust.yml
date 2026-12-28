@@ -2,6 +2,12 @@ name: Rust unit tests
 
 on: push
 
+concurrency:
+  # cancel a run when a newer commit is pushed to the same branch,
+  # but let every run on master finish
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/master' && github.run_id || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     strategy:
