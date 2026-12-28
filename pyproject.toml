@@ -212,6 +212,8 @@ max-args = 10
 convention = "numpy"
 
 [tool.ruff]
+# keep in sync with the minimum Python version in tool.poetry.dependencies
+target-version = "py311"
 # Exclude a variety of commonly ignored directories.
 exclude = [
   ".bzr",
