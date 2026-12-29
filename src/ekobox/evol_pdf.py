@@ -5,6 +5,7 @@ import pathlib
 import numpy as np
 
 from eko import basis_rotation as br
+from eko.interpolation import XGrid
 from eko.io import EKO
 from eko.runner import managed
 
@@ -38,7 +39,7 @@ def evolve_pdfs(
         path to cached eko output (if "None" it will be recomputed)
     store_path : str
         path where the eko is stored (if "None" will not be saved)
-    targetgrid : list(float)
+    targetgrid : list(float) or XGrid
         target x-grid (if different from input x-grid)
     install : bool
         set whether to install evolved PDF to lhapdf directory
@@ -59,6 +60,10 @@ def evolve_pdfs(
                 f"Last scale point for nf={nfs[j]} is bigger than first in nf={nfs[j + 1]}"
             )
 
+    # XGrid also sorts the points, as LHAPDF needs them
+    if targetgrid is not None and not isinstance(targetgrid, XGrid):
+        targetgrid = XGrid(targetgrid)
+
     # update op and th cards
     if path is not None:
         eko_path = pathlib.Path(path)
@@ -73,10 +78,11 @@ def evolve_pdfs(
     # apply PDF to eko
     evolved_PDF_list = []
     q2block_per_nf = {}
+    raw_targetgrid = None if targetgrid is None else targetgrid.raw
     with EKO.read(eko_path) as eko_output:
         for initial_PDF in initial_PDF_list:
             evolved_PDF_list.append(
-                apply.apply_pdf(eko_output, initial_PDF, targetgrid)[0]
+                apply.apply_pdf(eko_output, initial_PDF, raw_targetgrid)[0]
             )
 
         # separate by nf the evolgrid (and order per nf/q)
@@ -87,14 +93,15 @@ def evolve_pdfs(
         targetgrid = operators_card.xgrid
     if info_update is None:
         info_update = {}
-    info_update["XMin"] = targetgrid.raw[0]
-    info_update["XMax"] = targetgrid.raw[-1]
     info = info_file.build(
         theory_card,
         operators_card,
         len(evolved_PDF_list),
         info_update=info_update,
     )
+    # the info file has to match the grid we actually write
+    info["XMin"] = float(targetgrid.raw[0])
+    info["XMax"] = float(targetgrid.raw[-1])
 
     # write all replicas
     all_member_blocks = []

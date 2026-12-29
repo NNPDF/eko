@@ -6,7 +6,7 @@ import eko
 from eko import EKO
 from eko import basis_rotation as br
 from eko.interpolation import XGrid
-from ekobox import cards
+from ekobox import cards, genpdf
 from ekobox import evol_pdf as ev_p
 
 
@@ -73,6 +73,42 @@ def test_evolve_pdfs_dump_file(fake_lhapdf, cd):
         ev_p.evolve_pdfs([toy.mkPDF("", 0)], theory, op, name=n, path=peko)
     p = fake_lhapdf / n
     assert p.exists()
+
+
+@pytest.mark.parametrize(
+    "targetgrid",
+    [
+        [0.2, 0.5, 1.0],
+        [1.0, 0.2, 0.5],
+        np.array([0.2, 0.5, 1.0]),
+        XGrid([0.2, 0.5, 1.0]),
+    ],
+    ids=["list", "unsorted", "array", "XGrid"],
+)
+def test_evolve_pdfs_targetgrid(fake_lhapdf, cd, targetgrid):
+    theory, op = init_cards()
+    peko = fake_lhapdf / "anything.tar"
+    eko.solve(theory, op, peko)
+    pdfs = [toy.mkPDF("", 0)]
+    with cd(fake_lhapdf):
+        ev_p.evolve_pdfs(pdfs, theory, op, name="ref", path=peko)
+        ev_p.evolve_pdfs(
+            pdfs, theory, op, name="target", path=peko, targetgrid=targetgrid
+        )
+    ref_info = genpdf.load.load_info_from_file("ref")
+    assert (ref_info["XMin"], ref_info["XMax"]) == (0.1, 1.0)
+    info = genpdf.load.load_info_from_file("target")
+    assert (info["XMin"], info["XMax"]) == (0.2, 1.0)
+    ref = genpdf.load.load_blocks_from_file("ref", 0)[1][0]
+    block = genpdf.load.load_blocks_from_file("target", 0)[1][0]
+    np.testing.assert_allclose(ref["xgrid"], [0.1, 0.5, 1.0])
+    np.testing.assert_allclose(block["xgrid"], [0.2, 0.5, 1.0])
+    # with degree 1 the interpolation of f(x) is linear in log(x)
+    for ref_xf, xf in zip(ref["data"].T, block["data"].T):
+        f = np.interp(
+            np.log(block["xgrid"]), np.log(ref["xgrid"]), ref_xf / ref["xgrid"]
+        )
+        np.testing.assert_allclose(xf, f * block["xgrid"], rtol=1e-6, atol=1e-10)
 
 
 def test_regroup_evolgrid():
