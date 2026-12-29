@@ -82,6 +82,30 @@ def test_eigensystem_gamma_singlet_projectors_EV():
                 assert_allclose(np.dot(e_m, gamma_S), l_m * e_m)
 
 
+def test_exp_matrix_degenerate():
+    """Verify exp_matrix_2D and exp_matrix against scipy.linalg.expm on Jordan blocks.
+
+    Checks both exact (eps = 0) and near-defective 2x2/4x4 Jordan matrices where
+    eigenvector inversion loses precision or raises LinAlgError.
+    """
+    for eps in (0.0, 1e-14):
+        j2 = np.array([[2.0, 1.0], [eps, 2.0 + eps]], dtype=np.complex128)
+        assert_allclose(ad.exp_matrix_2D(j2)[0], expm(j2), rtol=1e-13)
+        assert_allclose(ad.exp_matrix(j2)[0], expm(j2), rtol=1e-13)
+
+    for eps in (0.0, 1e-15):
+        j4 = np.array(
+            [
+                [1.0, 1.0, 0.0, 0.0],
+                [eps, 1.0, 1.0, 0.0],
+                [0.0, 0.0, -2.0, 1.0],
+                [0.0, 0.0, 0.0, -2.0],
+            ],
+            dtype=np.complex128,
+        )
+        assert_allclose(ad.exp_matrix(j4)[0], expm(j4), rtol=1e-13)
+
+
 def test_gamma_ns():
     nf = 3
     n3lo_ad_variation = (0, 0, 0, 0, 0, 0, 0)
