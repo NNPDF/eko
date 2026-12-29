@@ -52,8 +52,8 @@ def build(
     template_info["XMax"] = float(operators_card.xgrid.raw[-1])
     template_info["NumMembers"] = num_members
     template_info["OrderQCD"] = theory_card.order[0] - 1
-    template_info["QMin"] = round(math.sqrt(operators_card.mu2grid[0]), 4)
-    template_info["QMax"] = round(math.sqrt(operators_card.mu2grid[-1]), 4)
+    template_info["QMin"] = round(math.sqrt(operators_card.mu2grid.min()), 4)
+    template_info["QMax"] = round(math.sqrt(operators_card.mu2grid.max()), 4)
     template_info["MZ"] = theory_card.couplings.ref[0]
     template_info["MUp"] = 0.0
     template_info["MDown"] = 0.0
