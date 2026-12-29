@@ -26,6 +26,19 @@ def test_build():
     assert info["XMax"] == op.xgrid.raw[-1] == 1.0
 
 
+def test_build_unsorted_mugrid():
+    """The order of the scales in the card should not matter."""
+    theory = cards.example.theory()
+    op = cards.example.operator()
+    op.mugrid = [(3.0, 4), (10.0, 5), (30.0, 5), (100.0, 5)]
+    ref = info_file.build(theory, op, 1, info_update={})
+    op.mugrid = [(30.0, 5), (100.0, 5), (3.0, 4), (10.0, 5)]
+    info = info_file.build(theory, op, 1, info_update={})
+    assert info["QMin"] == 3.0
+    assert info["QMax"] == 100.0
+    assert info == ref
+
+
 def test_build_numpy_scalars():
     """NumPy scalars in the cards should not end up in the info file."""
     op = cards.example.operator()
