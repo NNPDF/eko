@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from eko.kernels import EvoMethods
+from eko.kernels import non_singlet as ns
 from eko.kernels import singlet as s
 from ekore import anomalous_dimensions as ad
 
@@ -213,6 +214,53 @@ def test_similarity():
                 ref,
                 atol=delta_a,
             )
+
+
+def test_truncated_diagonal():
+    """Diagonal matrices decouple into two non-singlet evolutions."""
+    nf = 4
+    a1 = 0.01
+    a0 = 0.03
+    gamma_diag = np.array([[4.0, -1.0], [7.0, 2.0], [11.0, 5.0], [13.0, 8.0]]) + 0j
+    gamma_s = np.array([np.diag(g) for g in gamma_diag])
+    for order in [(2, 0), (3, 0), (4, 0)]:
+        ref = [
+            ns.dispatcher(order, EvoMethods.TRUNCATED, gamma_ns, a1, a0, nf)
+            for gamma_ns in np.ascontiguousarray(gamma_diag.T)
+        ]
+        # both methods share the same singlet kernel
+        for method in [EvoMethods.TRUNCATED, EvoMethods.ORDERED_TRUNCATED]:
+            np.testing.assert_allclose(
+                s.dispatcher(order, method, gamma_s, a1, a0, nf, 1, order),
+                np.diag(ref),
+                rtol=1e-12,
+                atol=1e-14,
+            )
+
+
+def test_truncated_accuracy():
+    """At order=n the neglected terms are of relative order a_s^n."""
+    nf = 4
+    # the matrices do not commute
+    gamma_s = np.array(
+        [
+            [[4.0, -1.0], [-2.0, 6.0]],
+            [[30.0, 10.0], [-20.0, 50.0]],
+            [[200.0, -100.0], [150.0, 300.0]],
+            [[2000.0, 1000.0], [-1500.0, 3000.0]],
+        ],
+        dtype=complex,
+    )
+
+    def error(order, a0):
+        args = (gamma_s, a0 / 3.0, a0, nf, 1, (10, 0))
+        truncated = s.dispatcher(order, EvoMethods.TRUNCATED, *args)
+        exact = s.dispatcher(order, EvoMethods.PERTURBATIVE_EXACT, *args)
+        return np.max(np.abs(truncated - exact))
+
+    for order in [(2, 0), (3, 0), (4, 0)]:
+        power = np.log2(error(order, 1e-3) / error(order, 5e-4))
+        np.testing.assert_allclose(power, order[0], atol=0.1)
 
 
 def test_error():
