@@ -171,16 +171,20 @@ Here the strategies are:
 - for ``method in ['iterate-exact', 'iterate-expanded']`` we use a discretized path-ordering :cite:`Bonvini:2012sh`:
 
 .. math::
-    \ESk{1}{a_s}{a_s^0} = \prod\limits_{k=n}^{0} \ESk{1}{a_s^{k+1}}{a_s^{k}}\quad \text{with}\quad a_s^{n+1} = a_s
+    \ESk{1}{a_s}{a_s^0} = \prod\limits_{k=n-1}^{0} \ESk{1}{a_{k+1}}{a_k}
 
-where the order of the product is such that later |EKO| are to the left and
+Later steps multiply from the left. For :math:`n` steps (``ev_op_iterations``),
+the endpoints are equally spaced in :math:`\ln a_s`:
 
 .. math::
-    \ESk{1}{a_s^{k+1}}{a_s^{k}} &= \exp\left(-\frac{\gamma(a_s^{k+1/2})}{\beta(a_s^{k+1/2})} \Delta a_s \right) \\
-    a_s^{k+1/2} &= a_0 + \left(k+ \frac 1 2\right) \Delta a_s\\
-    \Delta a_s &= \frac{a_s - a_s^0}{n + 1}
+    a_k = a_s^0 \left(\frac{a_s}{a_s^0}\right)^{k/n}, \qquad k = 0, \ldots, n.
 
-using the projector algebra from |LO| to exponentiate the single steps.
+Within each step we evaluate the integrand at the arithmetic midpoint in :math:`a_s`
+and use the projector algebra from |LO| to exponentiate:
+
+.. math::
+    \bar a_k &= \frac{a_k + a_{k+1}}{2}, \\
+    \ESk{1}{a_{k+1}}{a_k} &= \exp\left(-\frac{\gamma(\bar a_k)}{\beta(\bar a_k)} (a_{k+1} - a_k) \right).
 
 - for ``method in ['decompose-exact', 'decompose-expanded']``: use the exact or the approximate exact
   integrals from the non-singlet sector and then decompose :math:`\ln \tilde{\mathbf E}^{(1)}` -
@@ -337,9 +341,10 @@ In analogy to |NLO| we define the following strategies :
 - for ``method in ['iterate-exact', 'iterate-expanded']`` we use a discretized path-ordering :cite:`Bonvini:2012sh`:
 
 .. math::
-    \ESk{2}{a_s}{a_s^0} = \prod\limits_{k=n}^{0} \ESk{2}{a_s^{k+1}}{a_s^{k}} \quad \text{with} \quad a_s^{n+1} = a_s
+    \ESk{2}{a_s}{a_s^0} = \prod\limits_{k=n-1}^{0} \ESk{2}{a_{k+1}}{a_k}
 
-All the procedure is identical to |NLO|, simply the beat function is now expanded until :math:`\mathcal o(a_s^4)`
+We use the same grid and midpoints as at |NLO|, with the beta function
+expanded through :math:`\mathcal O(a_s^4)`.
 
 - for ``method in ['decompose-exact', 'decompose-expanded']``: use the exact or the approximate exact
   integrals from the non-singlet sector and then decompose :math:`\ln \tilde{\mathbf E}^{(2)}` -
