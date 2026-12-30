@@ -8,7 +8,7 @@ import numpy as np
 
 from eko import couplings
 from eko.io.dictlike import raw_field
-from eko.io.runcards import OperatorCard, TheoryCard
+from eko.io.runcards import OperatorCard, TheoryCard, masses
 
 from .genpdf import load
 from .utils import regroup_evolgrid
@@ -91,7 +91,8 @@ def build_alphas(
     # prepare
     evolgrid = regroup_evolgrid(operators_card.mugrid)
     evmod = couplings.couplings_mod_ev(operators_card.configs.evolution_method)
-    quark_masses = [(x.value) ** 2 for x in theory_card.heavy.masses]
+    # MSbar masses have to be evolved to m(m), as it is done for the evolution
+    quark_masses = masses(theory_card, operators_card.configs.evolution_method)
     sc = couplings.Couplings(
         theory_card.couplings,
         theory_card.order,

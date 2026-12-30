@@ -1,8 +1,11 @@
 import math
 
 import numpy as np
+import pytest
 import yaml
 
+from eko.quantities.heavy_quarks import QuarkMassRef, QuarkMassScheme
+from eko.runner import commons
 from ekobox import cards, info_file
 
 
@@ -56,3 +59,27 @@ def test_build_alphas_good():
     info = info_file.build_alphas(theory, op)
     assert len(info["AlphaS_Vals"]) == 4
     np.testing.assert_allclose(info["AlphaS_Qs"], [1.0, 10.0, 10.0, 100.0])
+
+
+@pytest.mark.parametrize(
+    "scheme, masses",
+    [
+        (QuarkMassScheme.POLE, [(1.51, np.nan), (4.92, np.nan), (172.5, np.nan)]),
+        (QuarkMassScheme.MSBAR, [(1.27, 1.27), (4.18, 4.18), (162.0, 162.0)]),
+        (QuarkMassScheme.MSBAR, [(0.986, 3.0), (3.61, 10.0), (162.0, 162.0)]),
+    ],
+    ids=["pole", "msbar-at-mass", "msbar-running"],
+)
+def test_build_alphas_mass_scheme(scheme, masses):
+    """The strong coupling has to be the one used in the evolution."""
+    theory = cards.example.theory()
+    theory.order = (3, 0)
+    theory.heavy.masses_scheme = scheme
+    for quark, mass in zip("cbt", masses):
+        setattr(theory.heavy.masses, quark, QuarkMassRef(mass))
+    op = cards.example.operator()
+    op.mugrid = [(1.2, 3), (3.0, 4), (10.0, 5), (500.0, 6)]
+    info = info_file.build_alphas(theory, op)
+    sc = commons.couplings(theory, op)
+    ref = [4.0 * np.pi * sc.a_s(mu**2, nf_to=nf) for mu, nf in op.mugrid]
+    np.testing.assert_allclose(info["AlphaS_Vals"], ref)

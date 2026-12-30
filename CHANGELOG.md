@@ -21,6 +21,7 @@ Items without prefix refer to a global change.
 ### Fixed
 - Improve tar extraction method. Thank you Dilanka Kaushal Hewage (@r3vpwnx). ([#599](https://github.com/NNPDF/eko/pull/599))
 - Support NumPy scalars in runcards and operator headers ([#609](https://github.com/NNPDF/eko/pull/609))
+- py: Fix `AlphaS_Vals` in the LHAPDF info file for MSbar masses not given at m(m) ([#624](https://github.com/NNPDF/eko/pull/624))
 
 ## [0.15.8](https://github.com/NNPDF/eko/compare/v0.15.7...v0.15.8) - 2026-11-10
 
