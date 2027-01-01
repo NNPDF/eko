@@ -540,7 +540,7 @@ def eko_truncated(gamma_singlet, a1, a0, beta, order):
     u = u_vec(r, order)
     u1 = np.ascontiguousarray(u[1])
     e0 = np.ascontiguousarray(lo_exact(gamma_singlet, a1, a0, beta))
-    e = e0
+    e = e0.copy()
     if order[0] >= 2:
         e += a1 * u1 @ e0 - a0 * e0 @ u1
     if order[0] >= 3:
