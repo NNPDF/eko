@@ -19,6 +19,7 @@ Items without prefix refer to a global change.
 - py: QED beta function coefficient `beta_qed((2, 2))` at $\mathcal{O}(a_{em}^2 a_s^2)$ ([#510](https://github.com/NNPDF/eko/issues/510))
 
 ### Fixed
+- py: Fix singlet `truncated` and `ordered-truncated` kernels at NNLO and N3LO ([#625](https://github.com/NNPDF/eko/pull/625))
 - Improve tar extraction method. Thank you Dilanka Kaushal Hewage (@r3vpwnx). ([#599](https://github.com/NNPDF/eko/pull/599))
 - Support NumPy scalars in runcards and operator headers ([#609](https://github.com/NNPDF/eko/pull/609))
 
