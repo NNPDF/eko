@@ -56,6 +56,63 @@ def test_generate_theory_card():
     assert theory.heavy.masses.c[0] == rawt["heavy"]["masses"][0][0]
 
 
+def test_raw_theory_is_independent():
+    raw = cards.example.raw_theory()
+    raw["order"][0] = 3
+    raw["couplings"]["alphas"] = 0.2
+    raw["heavy"]["masses"][0][0] = 3.0
+    raw["heavy"]["masses_scheme"] = "MSBAR"
+    # neither the raw nor the structured card should see the changes
+    fresh = cards.example.raw_theory()
+    assert fresh["order"] == [1, 0]
+    assert fresh["couplings"]["alphas"] == 0.118
+    assert fresh["heavy"]["masses"][0][0] == 2.0
+    assert fresh["heavy"]["masses_scheme"] == "POLE"
+    theory = cards.example.theory()
+    assert tuple(theory.order) == (1, 0)
+    assert theory.couplings.alphas == 0.118
+    assert theory.heavy.masses.c.value == 2.0
+    assert theory.heavy.masses_scheme.name == "POLE"
+
+
+def test_raw_operator_is_independent():
+    raw = cards.example.raw_operator()
+    raw["mugrid"].append((10.0, 5))
+    raw["xgrid"][0] = 5e-8
+    raw["configs"]["polarized"] = True
+    raw["debug"]["skip_singlet"] = True
+    # neither the raw nor the structured card should see the changes
+    fresh = cards.example.raw_operator()
+    assert fresh["mugrid"] == [(100.0, 5)]
+    np.testing.assert_allclose(fresh["xgrid"][0], 1e-7)
+    assert fresh["configs"]["polarized"] is False
+    assert fresh["debug"]["skip_singlet"] is False
+    operator = cards.example.operator()
+    assert len(operator.mugrid) == 1
+    np.testing.assert_allclose(operator.xgrid.raw[0], 1e-7)
+    assert operator.configs.polarized is False
+    assert operator.debug.skip_singlet is False
+
+
+def test_structured_cards_are_independent():
+    theory = cards.example.theory()
+    theory.couplings.alphas = 0.2
+    theory.heavy.masses.c.value = 3.0
+    theory.heavy.matching_ratios.c = 2.0
+    operator = cards.example.operator()
+    operator.mugrid.append((10.0, 5))
+    operator.xgrid.raw[0] = 5e-8
+    operator.configs.polarized = True
+    theory = cards.example.theory()
+    assert theory.couplings.alphas == 0.118
+    assert theory.heavy.masses.c.value == 2.0
+    assert theory.heavy.matching_ratios.c == 1.0
+    operator = cards.example.operator()
+    assert len(operator.mugrid) == 1
+    np.testing.assert_allclose(operator.xgrid.raw[0], 1e-7)
+    assert operator.configs.polarized is False
+
+
 def containsnan(obj) -> bool:
     if isinstance(obj, dict):
         return containsnan(list(obj.values()))
