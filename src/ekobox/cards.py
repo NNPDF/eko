@@ -1,5 +1,6 @@
 """Tools to generate runcards."""
 
+import copy
 import os
 from math import nan
 
@@ -67,12 +68,12 @@ class example:
     def raw_theory(cls):
         """Provide example theory card unstructured."""
         # TODO: consider to return instead `cls.theory().raw`
-        return _theory.copy()
+        return copy.deepcopy(_theory)
 
     @classmethod
     def raw_operator(cls):
         """Provide example operator card unstructured."""
-        return _operator.copy()
+        return copy.deepcopy(_operator)
 
 
 def dump(card: RawCard, path: os.PathLike):
